@@ -15,7 +15,7 @@ const { window } = dom;
 const BK = window.BK;
 check("BK exposed", !!BK);
 
-function fresh() { return { groups: [], members: [], invites: [], contributions: [], disbursements: [], audit: [] }; }
+function fresh() { return { groups: [], members: [], invites: [], contributions: [], cases: [], disbursements: [], audit: [] }; }
 
 // Setup: mohamed admin of office, member of uni (khaled admin) and family (mother admin)
 let s = fresh();
@@ -133,6 +133,60 @@ check("expired link rejected", !BK.acceptInvite(s, { token: expired.invite.token
 check("manual invite records login name", s.invites.some(i => i.loginName === "ahmed"));
 
 
+
+// Aid cases (الحالات): per fund, members see, only fund admin adds/transfers
+let cs = fresh();
+let cg = BK.createGroup(cs, { name: "صندوق الحالات", creatorId: "mohamed", creatorName: "محمد" }).group;
+let cg2 = BK.createGroup(cs, { name: "صندوق تاني", creatorId: "khaled", creatorName: "خالد" }).group;
+BK.inviteMember(cs, { groupId: cg.id, byUserId: "mohamed", name: "أحمد", userId: "ahmed" });
+BK.addContribution(cs, { groupId: cg.id, memberId: "ahmed", type: "sadaqah", amount: 5000, date: "2026-12-05" });
+BK.addContribution(cs, { groupId: cg.id, memberId: "ahmed", type: "zakat", amount: 2000, date: "2026-12-05" });
+check("case categories exact", JSON.stringify(BK.CASE_CATEGORIES) === JSON.stringify(["أدوية","كشوفات","زواج","مساعدة","مواد غذائية","أخرى"]));
+check("member cannot add case", !BK.addCase(cs, { groupId: cg.id, by: "ahmed", title: "علاج", category: "أدوية", amountNeeded: 3000 }).ok);
+check("admin of other fund cannot add case here", !BK.addCase(cs, { groupId: cg.id, by: "khaled", title: "علاج", category: "أدوية", amountNeeded: 3000 }).ok);
+check("bad case category rejected", !BK.addCase(cs, { groupId: cg.id, by: "mohamed", title: "علاج", category: "سفر", amountNeeded: 3000 }).ok);
+check("zero needed rejected", !BK.addCase(cs, { groupId: cg.id, by: "mohamed", title: "علاج", category: "أدوية", amountNeeded: 0 }).ok);
+check("empty title rejected", !BK.addCase(cs, { groupId: cg.id, by: "mohamed", title: " ", category: "أدوية", amountNeeded: 10 }).ok);
+let case1 = BK.addCase(cs, { groupId: cg.id, by: "mohamed", title: "أدوية أسرة", description: "علاج شهري", category: "أدوية", amountNeeded: 3000 }).case;
+check("admin adds case", !!case1);
+let case2 = BK.addCase(cs, { groupId: cg.id, by: "mohamed", title: "شنط غذائية", category: "مواد غذائية", amountNeeded: 1000 }).case;
+eq("member sees fund cases", BK.visibleCases(cs, cg.id, "ahmed").length, 2);
+eq("non-member sees no cases", BK.visibleCases(cs, cg.id, "khaled").length, 0);
+eq("other fund has no cases", BK.groupCases(cs, cg2.id).length, 0);
+let ct0 = BK.caseTotals(cs, case1.id);
+eq("case starts open", ct0.status, "open");
+eq("case remaining = needed", ct0.remaining, 3000);
+eq("case transferred 0", ct0.transferred, 0);
+// transfers: admin only, capped by remaining AND by fund type balance
+check("member cannot transfer to case", !BK.addDisbursement(cs, { groupId: cg.id, caseId: case1.id, by: "ahmed", type: "sadaqah", amount: 500, date: "2026-12-10" }).ok);
+check("transfer over remaining rejected", !BK.addDisbursement(cs, { groupId: cg.id, caseId: case1.id, by: "mohamed", type: "sadaqah", amount: 3001, date: "2026-12-10" }).ok);
+check("transfer over type balance rejected", !BK.addDisbursement(cs, { groupId: cg.id, caseId: case1.id, by: "mohamed", type: "zakat", amount: 2001, date: "2026-12-10" }).ok);
+check("case from other fund rejected", !BK.addDisbursement(cs, { groupId: cg2.id, caseId: case1.id, by: "khaled", type: "sadaqah", amount: 10, date: "2026-12-10" }).ok);
+let tr1 = BK.addDisbursement(cs, { groupId: cg.id, caseId: case1.id, by: "mohamed", type: "sadaqah", amount: 1200, date: "2026-12-10" });
+check("admin transfer ok, category from case", tr1.ok && tr1.disbursement.category === "أدوية" && tr1.disbursement.caseId === case1.id);
+eq("sadaqah balance reduced by transfer", BK.balance(cs, cg.id, "sadaqah"), 3800);
+let ct1 = BK.caseTotals(cs, case1.id);
+eq("transferred total", ct1.transferred, 1200);
+eq("remaining after transfer", ct1.remaining, 1800);
+eq("progress 40%", Math.round(ct1.progress), 40);
+check("zakat transfer to case ok", BK.addDisbursement(cs, { groupId: cg.id, caseId: case1.id, by: "mohamed", type: "zakat", amount: 1800, date: "2026-12-11" }).ok);
+eq("zakat balance reduced separately", BK.balance(cs, cg.id, "zakat"), 200);
+let ct2 = BK.caseTotals(cs, case1.id);
+eq("case completed at zero remaining", ct2.status, "completed");
+eq("remaining zero", ct2.remaining, 0);
+eq("progress capped 100", ct2.progress, 100);
+check("transfer to completed case rejected", !BK.addDisbursement(cs, { groupId: cg.id, caseId: case1.id, by: "mohamed", type: "sadaqah", amount: 1, date: "2026-12-12" }).ok);
+let csum = BK.casesSummary(cs, cg.id);
+eq("summary needed", csum.totalNeeded, 4000);
+eq("summary transferred", csum.totalTransferred, 3000);
+eq("summary remaining", csum.totalRemaining, 1000);
+eq("summary open count", csum.openCount, 1);
+eq("summary completed count", csum.completedCount, 1);
+eq("summary by category remaining", csum.byCategory["مواد غذائية"].remaining, 1000);
+eq("summary other fund empty", BK.casesSummary(cs, cg2.id).totalNeeded, 0);
+check("case audit entries", cs.audit.some(a => a.action === "case_created" && a.groupId === cg.id));
+check("general disbursement still works", BK.addDisbursement(cs, { groupId: cg.id, by: "mohamed", type: "sadaqah", category: "إطعام", amount: 100, date: "2026-12-12" }).ok);
+
 // Wiring checks: real Supabase mode is default off-localhost; demo is opt-in/local
 const schema = fs.readFileSync(path.join(__dirname, "..", "supabase", "schema.sql"), "utf8");
 check("supabase project wired", html.includes("fjegakbniuwpasiuuxep.supabase.co") && html.includes("sb_publishable_"));
@@ -154,6 +208,15 @@ check("unauthenticated first paint is login, no demo dashboard",
   html.includes('id="demoBar" style="display:none"') &&
   html.includes('id="fundCard" style="display:none"') &&
   html.includes('<nav class="tabs" style="display:none">'));
+
+check("cases tab + section in UI", !!window.document.getElementById("tab-cases") && !!window.document.getElementById("casesList"));
+check("case filters in UI", !!window.document.getElementById("caseFilterCategory") && !!window.document.getElementById("caseFilterStatus"));
+check("frontend reads/writes cases table", html.includes('from("cases")'));
+check("frontend sends case_id on disbursements", html.includes("case_id:caseId") && html.includes("case_id:"));
+check("schema cases table + RLS", schema.includes("create table if not exists public.cases") && schema.includes("cases_read") && schema.includes("cases_admin_write"));
+check("schema case_id migration idempotent", schema.includes("add column if not exists case_id") && schema.includes("MIGRATION 2026-12-22"));
+check("schema case remaining guard", schema.includes("check_case_transfer") && schema.includes("amount exceeds case remaining"));
+check("schema case categories check", schema.includes("'أدوية','كشوفات','زواج','مساعدة','مواد غذائية','أخرى'"));
 check("demo behind explicit link only", html.includes('href="?demo=1"'));
 
 // UI path (jsdom): demo seeds 3 groups, switcher works, role per group
@@ -208,6 +271,30 @@ setTimeout(() => {
   groupSel.value = "g-office"; fire(groupSel);
   doc.getElementById("inviteLinkSubmit").click();
   check("invite link generated in UI", doc.getElementById("inviteLinkOut").value.includes("?invite="));
+
+  // cases UI: mohamed admin of office sees seeded cases + add form; member does not
+  check("cases list shows seeded office cases", doc.getElementById("casesList").textContent.includes("أدوية شهرية"));
+  check("cases summary remaining shown", Number(doc.getElementById("casesRemainingTotal").textContent.replace(/,/g, "")) > 0);
+  check("add-case form visible to fund admin", doc.getElementById("addCaseCard").style.display !== "none");
+  doc.getElementById("caseTitle").value = "زواج شاب محتاج";
+  doc.getElementById("caseCategory").value = "زواج";
+  doc.getElementById("caseAmountNeeded").value = "2000";
+  doc.getElementById("caseSubmit").click();
+  check("case added via UI appears in list", doc.getElementById("casesList").textContent.includes("زواج شاب محتاج"));
+  check("progress bar rendered", doc.getElementById("casesList").innerHTML.includes("progress"));
+  // filter by category hides other categories
+  const fcat = doc.getElementById("caseFilterCategory");
+  fcat.value = "زواج"; fire(fcat);
+  check("category filter works", doc.getElementById("casesList").textContent.includes("زواج شاب") && !doc.getElementById("casesList").textContent.includes("أدوية شهرية"));
+  fcat.value = ""; fire(fcat);
+  // member (ahmed) sees cases but no add form / no transfer buttons
+  userSel.value = "ahmed"; fire(userSel);
+  groupSel.value = "g-office"; fire(groupSel);
+  check("member sees cases", doc.getElementById("casesList").textContent.includes("أدوية شهرية"));
+  check("add-case form hidden for member", doc.getElementById("addCaseCard").style.display === "none");
+  check("no transfer buttons for member", !doc.querySelector(".caseTransferSubmit"));
+  userSel.value = "mohamed"; fire(userSel);
+  groupSel.value = "g-office"; fire(groupSel);
   // over-balance disbursement via UI rejected (new group balance 0)
   doc.getElementById("dType").value = "sadaqah";
   doc.getElementById("dCategory").value = "اختبار";

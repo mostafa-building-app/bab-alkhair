@@ -389,3 +389,79 @@ drop policy if exists disb_photo_read_members on storage.objects;
 create policy disb_photo_read_members on storage.objects for select to authenticated
   using (bucket_id = 'disbursements'
     and public.is_group_member(((storage.foldername(name))[1])::uuid));
+
+-- =====================================================================
+-- MIGRATION 2026-12-22: aid cases (الحالات) — safe on the LIVE database.
+-- To upgrade the existing live project, run ONLY this section (from here
+-- to the end of file) in the SQL Editor; every statement is idempotent
+-- (if not exists / drop policy if exists / create or replace). On a fresh
+-- project, running the whole file top-to-bottom also works.
+-- Cases belong to ONE fund: only that fund's members can read them, only
+-- that fund's admin adds cases and records transfers to them. A transfer
+-- is a disbursement linked by case_id, so zakat/sadaqah balances and the
+-- balance guard apply unchanged. Status (open/completed) is derived from
+-- remaining = amount_needed - sum(transfers); it is not stored.
+-- =====================================================================
+
+create table if not exists public.cases (
+  id uuid primary key default gen_random_uuid(),
+  group_id uuid not null references public.groups(id) on delete cascade,
+  title text not null,
+  description text default '',
+  category text not null check (category in
+    ('أدوية','كشوفات','زواج','مساعدة','مواد غذائية','أخرى')),
+  amount_needed numeric(14,2) not null check (amount_needed > 0),
+  created_by uuid not null references public.profiles(id),
+  created_at timestamptz not null default now()
+);
+
+alter table public.disbursements
+  add column if not exists case_id uuid references public.cases(id) on delete set null;
+
+create index if not exists cases_group_idx on public.cases (group_id, created_at);
+create index if not exists disbursements_case_idx on public.disbursements (case_id);
+
+alter table public.cases enable row level security;
+
+-- Cases: visible to that fund's members only; writable by its admin only.
+drop policy if exists cases_read on public.cases;
+create policy cases_read on public.cases for select
+  using (public.is_group_member(group_id));
+drop policy if exists cases_admin_write on public.cases;
+create policy cases_admin_write on public.cases for all
+  using (public.is_group_admin(group_id))
+  with check (public.is_group_admin(group_id) and created_by = auth.uid());
+
+grant select, insert, update, delete on public.cases to authenticated;
+
+-- Case guard: a transfer must target a case of the SAME fund and may not
+-- exceed the case's remaining amount (so a case completes exactly at 0
+-- remaining and can never be over-funded). The existing balance guard
+-- still caps it by that fund's zakat/sadaqah balance.
+create or replace function public.check_case_transfer()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare needed numeric; already numeric;
+begin
+  if new.case_id is null then return new; end if;
+  select amount_needed into needed from public.cases
+   where id = new.case_id and group_id = new.group_id;
+  if needed is null then
+    raise exception 'case does not belong to this group';
+  end if;
+  select coalesce(sum(amount),0) into already from public.disbursements
+   where case_id = new.case_id and id <> new.id;
+  if already + new.amount > needed then
+    raise exception 'amount exceeds case remaining (%)', needed - already;
+  end if;
+  return new;
+end $$;
+drop trigger if exists trg_case_transfer on public.disbursements;
+create trigger trg_case_transfer before insert or update on public.disbursements
+  for each row execute function public.check_case_transfer();
+
+-- Audit: case creation joins the fund's audit log (transfers already audit
+-- as disbursements).
+drop trigger if exists trg_audit_case on public.cases;
+create trigger trg_audit_case after insert on public.cases
+  for each row execute function public.audit_row('case_created');
+-- ===== END MIGRATION 2026-12-22 (aid cases) =====

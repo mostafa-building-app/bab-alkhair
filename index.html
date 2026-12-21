@@ -83,7 +83,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 <label>الاسم الظاهر (للحساب الجديد بس)</label><input id="authDisplayName" type="text" placeholder="مثال: محمد">
 <button id="signInBtn" type="button">دخول</button>
 <button id="signUpBtn" class="ghost" type="button">حساب جديد</button>
-<p class="muted"><a href="?demo=1">تجربة الوضع التجريبي ببيانات وهمية</a></p>
 </div>
 <div class="card" id="accountBar" style="display:none">
 <span id="accountInfo"></span>
@@ -663,7 +662,7 @@ async function bootReal(){
   document.getElementById("demoBar").style.display="none";
   showAuth(true);
   var ok=await window.__supabaseLibReady;
-  if(!ok||!window.supabase){showMsg("مكتبة Supabase ما اتحملتش. اتأكد من النت وحدّث الصفحة، أو افتح ?demo=1 للتجربة المحلية.",false);return;}
+  if(!ok||!window.supabase){showMsg("مكتبة Supabase ما اتحملتش. اتأكد من النت وحدّث الصفحة،.",false);return;}
   sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
   var s=await sb.auth.getSession();
   sessionUser=s.data.session?s.data.session.user:null;

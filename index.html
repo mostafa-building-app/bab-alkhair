@@ -3,7 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>باب الخير اللي بينا</title>
+<title>باب خير</title>
+<script>
+window.__supabaseLibReady=new Promise(function(resolve){
+ var sources=[
+  {src:'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js',integrity:'sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5'},
+  {src:'https://unpkg.com/@supabase/supabase-js@2.120.0/dist/umd/supabase.js',integrity:'sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV'}];
+ var i=0;function tryNext(){if(i>=sources.length){resolve(false);return;}
+  var sc=document.createElement('script');sc.src=sources[i].src;sc.integrity=sources[i].integrity;sc.crossOrigin='anonymous';i++;
+  sc.onload=function(){resolve(!!window.supabase);};sc.onerror=tryNext;document.head.appendChild(sc);}
+ tryNext();});
+</script>
 <style>
 :root{--bg:#FAF6EF;--card:#fff;--ink:#1e293b;--muted:#64748b;--teal:#0f766e;--teal-soft:#e6f2f0;--border:#e7e0d2;--amber:#b45309;--red:#b91c1c}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink)}
@@ -34,30 +44,64 @@ button.small{padding:6px 12px;font-size:14px;margin-top:0}
 .msg.err{background:#fee2e2;color:var(--red);display:block}
 img.thumb{max-width:120px;border-radius:10px;display:block;margin-top:6px}
 .demo-bar{background:#fff7ed;border:1px dashed var(--amber);border-radius:12px;padding:12px;margin-bottom:14px;font-size:14px}
-select.role{width:auto;display:inline-block}
+select.inline{width:auto;display:inline-block}
+.group-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.group-bar select{flex:1;min-width:180px;width:auto;font-weight:700}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 </style>
 </head>
 <body>
 <header>
-<h1>باب الخير اللي بينا</h1>
-<p>مساهماتنا الشهرية… سرية المبلغ، وشفافية الصرف</p>
+<h1>باب خير</h1>
+<p>صناديق خير مستقلة… سرية المبلغ، وشفافية الصرف</p>
 </header>
 <main>
-<div class="demo-bar" id="demoBar">
+<div class="demo-bar" id="demoBar" style="display:none">
 <strong>وضع تجريبي:</strong> بيانات وهمية محفوظة على جهازك بس، عشان تجرب التطبيق قبل الربط الحقيقي.
-<br><label style="display:inline">أنا دلوقتي:</label>
-<select class="role" id="roleSelect">
-<option value="member1">عضو: أحمد (تجريبي)</option>
-<option value="member2">عضو: سارة (تجريبي)</option>
-<option value="admin">المسؤول (تجريبي)</option>
+<br><label style="display:inline">اسم الدخول:</label>
+<select class="inline" id="userSelect">
+<option value="mohamed">mohamed — محمد (تجريبي)</option>
+<option value="ahmed">ahmed — أحمد (تجريبي)</option>
+<option value="sara">sara — سارة (تجريبي)</option>
+<option value="khaled">khaled — خالد (تجريبي)</option>
+<option value="mother">mother — الحاجة أم محمد (تجريبي)</option>
 </select>
 <button class="small ghost" id="resetDemo" type="button">تصفير التجربة</button>
+<div class="muted">جرّب: اسم الدخول mohamed مسؤول صندوق المكتب وعضو في صندوق الجامعة والعيلة، وkhaled مسؤول الجامعة، وmother مسؤولة العيلة.</div>
+</div>
+
+<div class="card" id="authCard">
+<h2>تسجيل الدخول</h2>
+<p class="muted">ادخل بإيميلك وكلمة السر. لو أول مرة، اعمل حساب باسم دخول (حروف إنجليزية صغيرة وأرقام) واسمك الظاهر، وبعدها أنشئ صندوقك أو اقبل دعوة.</p>
+<label>الإيميل</label><input id="authEmail" type="email" autocomplete="email">
+<label>كلمة السر (8 حروف على الأقل)</label><input id="authPassword" type="password" autocomplete="current-password">
+<label>اسم الدخول (للحساب الجديد بس)</label><input id="authLoginName" type="text" placeholder="مثال: mohamed" autocomplete="username">
+<label>الاسم الظاهر (للحساب الجديد بس)</label><input id="authDisplayName" type="text" placeholder="مثال: محمد">
+<button id="signInBtn" type="button">دخول</button>
+<button id="signUpBtn" class="ghost" type="button">حساب جديد</button>
+<p class="muted"><a href="?demo=1">تجربة الوضع التجريبي ببيانات وهمية</a></p>
+</div>
+<div class="card" id="accountBar" style="display:none">
+<span id="accountInfo"></span>
+<button id="signOutBtn" class="small ghost" type="button" style="float:left">خروج</button>
+</div>
+<div class="card" id="fundCard" style="display:none">
+<h2>الصندوق</h2>
+<div class="group-bar">
+<select id="groupSelect" aria-label="اختيار الصندوق"></select>
+<span class="badge" id="myRoleBadge"></span>
+</div>
+<label>إنشاء صندوق جديد باسم الصندوق (هتبقى مسؤول الصندوق)</label>
+<div class="group-bar">
+<input id="newGroupName" type="text" placeholder="اسم الصندوق: مثال صندوق زمايل المكتب" style="flex:1">
+<button id="createGroup" type="button" style="margin-top:0">إنشاء الصندوق</button>
+</div>
+<p class="muted">كل صندوق مستقل تمامًا: اللي أنشأه هو مسؤول الصندوق وهو اللي بيضيف الأعضاء باسم الدخول. أعضاء ومساهمات وصرف وأرصدة كل صندوق لوحده، ومحدش برا الصندوق يشوف أي حاجة عنه.</p>
 </div>
 
 <div class="msg" id="msg"></div>
 
-<nav class="tabs">
+<nav class="tabs" style="display:none">
 <button data-tab="home" class="active" type="button">الرئيسية</button>
 <button data-tab="contribute" type="button">ساهمت</button>
 <button data-tab="mine" type="button">مساهماتي</button>
@@ -66,26 +110,26 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 <button data-tab="report" type="button">تقرير الشهر</button>
 </nav>
 
-<section id="tab-home">
+<section id="tab-home" style="display:none">
 <div class="card">
 <h2 id="monthTitle">شهر…</h2>
 <div class="grid">
-<div class="stat"><div class="num" id="statParticipants">0</div><div class="lbl">مشارك الشهر ده</div></div>
+<div class="stat"><div class="num" id="statParticipants">0</div><div class="lbl">مشارك الشهر ده في الصندوق</div></div>
 <div class="stat"><div class="num" id="statMyStatus">—</div><div class="lbl">حالة مشاركتي</div></div>
-<div class="stat"><div class="num" id="statSadaqahBal">0</div><div class="lbl">رصيد الصدقة المتاح (جنيه)</div></div>
-<div class="stat"><div class="num" id="statZakatBal">0</div><div class="lbl">رصيد زكاة المال المتاح (جنيه)</div></div>
+<div class="stat"><div class="num" id="statSadaqahBal">0</div><div class="lbl">رصيد صدقة الصندوق (جنيه)</div></div>
+<div class="stat"><div class="num" id="statZakatBal">0</div><div class="lbl">رصيد زكاة مال الصندوق (جنيه)</div></div>
 <div class="stat"><div class="num" id="statMonthTotal">0</div><div class="lbl">إجمالي مساهمات الشهر (جنيه)</div></div>
 <div class="stat"><div class="num" id="statMonthDisbursed">0</div><div class="lbl">إجمالي صرف الشهر (جنيه)</div></div>
 </div>
-<p class="muted">مبالغ المساهمات سرية: محدش بيشوف مبلغ غيره، بيظهر عدد المشاركين والإجمالي بس. الصرف شفاف للكل بصور التحويلات.</p>
+<p class="muted">مبالغ المساهمات سرية جوه كل صندوق: محدش بيشوف مبلغ غيره، ومسؤول الصندوق ده بس هو اللي يشوف مبالغ أعضائه. بيظهر عدد المشاركين والإجمالي بس. الصرف شفاف لأعضاء الصندوق بصور التحويلات.</p>
 </div>
-<div class="card"><h2>آخر عمليات الصرف</h2><div id="recentDisbursements"></div></div>
+<div class="card"><h2>آخر عمليات صرف الصندوق</h2><div id="recentDisbursements"></div></div>
 </section>
 
 <section id="tab-contribute" style="display:none">
 <div class="card">
-<h2>تسجيل مساهمة</h2>
-<p class="muted">المساهمة بتتسجل وتدخل الإجمالي على طول، والمبلغ بيظهر للمسؤول بس.</p>
+<h2>تسجيل مساهمة في <span class="groupName"></span></h2>
+<p class="muted">المساهمة بتتسجل وتدخل إجمالي الصندوق على طول، والمبلغ بيظهر لمسؤول الصندوق ده بس.</p>
 <label>النوع</label>
 <select id="cType"><option value="sadaqah">صدقة عامة</option><option value="zakat">زكاة مال</option></select>
 <label>المبلغ (جنيه مصري)</label>
@@ -101,20 +145,35 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 </section>
 
 <section id="tab-mine" style="display:none">
-<div class="card"><h2>مساهماتي</h2><div id="myContributions"></div></div>
+<div class="card"><h2>مساهماتي في <span class="groupName"></span></h2><div id="myContributions"></div></div>
 </section>
 
 <section id="tab-disburse" style="display:none">
-<div class="card"><h2>عمليات الصرف</h2><div id="allDisbursements"></div></div>
+<div class="card"><h2>عمليات صرف <span class="groupName"></span></h2><div id="allDisbursements"></div></div>
 </section>
 
 <section id="tab-admin" style="display:none">
 <div class="card">
-<h2>كل المساهمات (للمسؤول بس)</h2>
+<h2>أعضاء <span class="groupName"></span> (للمسؤول بس)</h2>
+<div id="groupMembers"></div>
+<label>إضافة عضو للصندوق باسم الدخول (لو مش مسجل، هيوصله دعوة يسجل بنفس اسم الدخول)</label>
+<div class="group-bar">
+<input id="inviteName" type="text" placeholder="اسم الدخول: مثال ahmed" style="flex:1">
+<button id="inviteSubmit" type="button" style="margin-top:0">إضافة عضو</button>
+</div>
+<label>أو رابط دعوة للصندوق (يبعتها المسؤول لأي حد ينضم بنفسه)</label>
+<div class="group-bar">
+<button id="inviteLinkSubmit" type="button" style="margin-top:0">إنشاء رابط دعوة</button>
+<input id="inviteLinkOut" type="text" readonly placeholder="الرابط هيظهر هنا" style="flex:1">
+</div>
+<div id="groupInvites"></div>
+</div>
+<div class="card">
+<h2>كل مساهمات الصندوق (للمسؤول بس)</h2>
 <div id="adminContributions"></div>
 </div>
 <div class="card">
-<h2>تسجيل صرف</h2>
+<h2>تسجيل صرف من رصيد الصندوق</h2>
 <label>من رصيد</label>
 <select id="dType"><option value="sadaqah">الصدقة العامة</option><option value="zakat">زكاة المال (مصارف الزكاة بس)</option></select>
 <label>باب الخير</label>
@@ -129,7 +188,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 <textarea id="dNote" rows="2"></textarea>
 <button id="dSubmit" type="button">تسجيل الصرف</button>
 </div>
-<div class="card"><h2>سجل التدقيق</h2><div id="auditLog"></div></div>
+<div class="card"><h2>سجل تدقيق الصندوق</h2><div id="auditLog"></div></div>
 </section>
 
 <section id="tab-report" style="display:none">
@@ -141,148 +200,450 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 </div>
 </section>
 </main>
-<footer>باب الخير اللي بينا — العملة: جنيه مصري</footer>
+<footer>باب خير — العملة: جنيه مصري</footer>
 
 <script>
 "use strict";
-/* ===== Core logic (testable, no DOM) ===== */
+/* ===== Core logic (testable, no DOM) — multi-group =====
+   Every record carries groupId. Groups are fully independent: own admin,
+   own members, own zakat/sadaqah balances. A user may be admin of one
+   group and a plain member of another; role is per group, never global. */
 var BK = (function(){
-  function monthKey(dateStr){ return String(dateStr).slice(0,7); } // YYYY-MM
+  function monthKey(dateStr){ return String(dateStr).slice(0,7); }
   function sum(list){ return list.reduce(function(a,x){return a+Number(x.amount||0);},0); }
-  // Balance per type = all contributions of type - all disbursements of type (carry-over across months is automatic)
-  function balance(state,type){
-    return sum(state.contributions.filter(function(c){return c.type===type;}))
-         - sum(state.disbursements.filter(function(d){return d.type===type;}));
+  function uid(p){ return p+Date.now()+Math.floor(Math.random()*1e6); }
+
+  function groupsForUser(state,userId){
+    var ids={};
+    state.members.forEach(function(m){ if(m.userId===userId) ids[m.groupId]=1; });
+    return state.groups.filter(function(g){ return ids[g.id]; });
   }
-  function monthContributions(state,mk){ return state.contributions.filter(function(c){return monthKey(c.date)===mk;}); }
-  function monthDisbursements(state,mk){ return state.disbursements.filter(function(d){return monthKey(d.date)===mk;}); }
-  function participantCount(state,mk){
-    var ids={}; monthContributions(state,mk).forEach(function(c){ids[c.memberId]=1;});
+  function roleInGroup(state,groupId,userId){
+    var m=state.members.filter(function(x){return x.groupId===groupId&&x.userId===userId;})[0];
+    return m?m.role:null; // 'admin' | 'member' | null (not in group)
+  }
+  function groupMembers(state,groupId){
+    return state.members.filter(function(m){return m.groupId===groupId;});
+  }
+  function createGroup(state,input){
+    var name=String(input.name||"").trim();
+    if(!name) return {ok:false,error:"اسم الصندوق مطلوب"};
+    if(!input.creatorId) return {ok:false,error:"منشئ الصندوق مطلوب"};
+    var g={id:uid("g"),name:name,createdBy:input.creatorId,createdAt:new Date().toISOString()};
+    state.groups.push(g);
+    state.members.push({groupId:g.id,userId:input.creatorId,name:input.creatorName||"",role:"admin"});
+    state.audit.push({groupId:g.id,action:"group_created",by:input.creatorId,ref:g.id,
+      at:g.createdAt,detail:"إنشاء صندوق: "+name});
+    return {ok:true,group:g};
+  }
+  // Only the group's own admin invites. Invite is recorded; in production it
+  // becomes an email invite token, here it adds the member directly (demo).
+  function inviteMember(state,input){
+    if(roleInGroup(state,input.groupId,input.byUserId)!=="admin")
+      return {ok:false,error:"إضافة الأعضاء لمسؤول الصندوق بس"};
+    var name=String(input.name||"").trim();
+    if(!name) return {ok:false,error:"اسم دخول العضو مطلوب"};
+    var userId=input.userId||uid("u");
+    if(roleInGroup(state,input.groupId,userId))
+      return {ok:false,error:"العضو ده موجود في الصندوق أصلًا"};
+    var inv={id:uid("inv"),groupId:input.groupId,name:name,loginName:userId,token:null,
+      invitedBy:input.byUserId,createdAt:new Date().toISOString()};
+    state.invites.push(inv);
+    state.members.push({groupId:input.groupId,userId:userId,name:name,role:"member"});
+    state.audit.push({groupId:input.groupId,action:"invite",by:input.byUserId,ref:inv.id,
+      at:inv.createdAt,detail:"دعوة عضو جديد: "+name});
+    return {ok:true,invite:inv,userId:userId};
+  }
+
+  // Join path 1: admin generates an invite link (token) for the fund.
+  function createInviteLink(state,input){
+    if(roleInGroup(state,input.groupId,input.byUserId)!=="admin")
+      return {ok:false,error:"رابط الدعوة لمسؤول الصندوق بس"};
+    var days=Number(input.expiresInDays||14);
+    var inv={id:uid("inv"),groupId:input.groupId,name:"",loginName:"",
+      token:uid("tok"),invitedBy:input.byUserId,createdAt:new Date().toISOString(),
+      expiresAt:new Date(Date.now()+days*864e5).toISOString(),acceptedBy:null};
+    state.invites.push(inv);
+    state.audit.push({groupId:input.groupId,action:"invite_link",by:input.byUserId,ref:inv.id,
+      at:inv.createdAt,detail:"إنشاء رابط دعوة للصندوق"});
+    return {ok:true,invite:inv,link:((typeof location!=="undefined")?location.origin+location.pathname:"https://mostafa-building-app.github.io/bab-alkhair/")+"?invite="+inv.token};
+  }
+  function acceptInvite(state,input){
+    var inv=state.invites.filter(function(i){return i.token===input.token;})[0];
+    if(!inv) return {ok:false,error:"رابط الدعوة غير صحيح"};
+    if(inv.acceptedBy) return {ok:false,error:"رابط الدعوة اتستخدم قبل كده"};
+    if(inv.expiresAt&&new Date(inv.expiresAt)<new Date()) return {ok:false,error:"رابط الدعوة انتهى"};
+    if(inv.loginName&&input.userId!==inv.loginName)
+      return {ok:false,error:"الدعوة دي لاسم دخول تاني"};
+    if(roleInGroup(state,inv.groupId,input.userId))
+      return {ok:false,error:"إنت عضو في الصندوق ده أصلًا"};
+    inv.acceptedBy=input.userId;
+    state.members.push({groupId:inv.groupId,userId:input.userId,name:input.name||input.userId,role:"member"});
+    state.audit.push({groupId:inv.groupId,action:"invite_accepted",by:input.userId,ref:inv.id,
+      at:new Date().toISOString(),detail:"انضمام للصندوق برابط دعوة: "+input.userId});
+    return {ok:true,groupId:inv.groupId};
+  }
+  // Admin transfer: current admin hands the fund to another member and
+  // becomes a regular member. Exactly one admin at all times.
+  function transferAdmin(state,input){
+    if(roleInGroup(state,input.groupId,input.byUserId)!=="admin")
+      return {ok:false,error:"نقل المسؤولية لمسؤول الصندوق الحالي بس"};
+    if(input.toUserId===input.byUserId)
+      return {ok:false,error:"إنت مسؤول الصندوق أصلًا"};
+    var target=state.members.filter(function(m){return m.groupId===input.groupId&&m.userId===input.toUserId;})[0];
+    if(!target) return {ok:false,error:"العضو ده مش في الصندوق"};
+    state.members.forEach(function(m){
+      if(m.groupId===input.groupId&&m.userId===input.byUserId) m.role="member";
+    });
+    target.role="admin";
+    state.audit.push({groupId:input.groupId,action:"admin_transfer",by:input.byUserId,ref:input.groupId,
+      at:new Date().toISOString(),
+      detail:"نقل مسؤولية الصندوق من "+input.byUserId+" إلى "+input.toUserId});
+    return {ok:true};
+  }
+  function groupContributions(state,groupId){
+    return state.contributions.filter(function(c){return c.groupId===groupId;});
+  }
+  function groupDisbursements(state,groupId){
+    return state.disbursements.filter(function(d){return d.groupId===groupId;});
+  }
+  // Balance per group AND type; carry-over across months automatic.
+  function balance(state,groupId,type){
+    return sum(groupContributions(state,groupId).filter(function(c){return c.type===type;}))
+         - sum(groupDisbursements(state,groupId).filter(function(d){return d.type===type;}));
+  }
+  function monthContributions(state,groupId,mk){
+    return groupContributions(state,groupId).filter(function(c){return monthKey(c.date)===mk;});
+  }
+  function monthDisbursements(state,groupId,mk){
+    return groupDisbursements(state,groupId).filter(function(d){return monthKey(d.date)===mk;});
+  }
+  function participantCount(state,groupId,mk){
+    var ids={}; monthContributions(state,groupId,mk).forEach(function(c){ids[c.memberId]=1;});
     return Object.keys(ids).length;
   }
-  // Secrecy: what a viewer may see of contributions.
-  // Admin sees all (amount+receipt). Member sees ONLY own amounts; others are never returned.
-  function visibleContributions(state,viewer){
-    if(viewer.role==="admin") return state.contributions.slice();
-    return state.contributions.filter(function(c){return c.memberId===viewer.id;});
+  // Secrecy within the group: that group's admin sees all its amounts;
+  // a member sees ONLY own; a non-member sees nothing of the group.
+  function visibleContributions(state,groupId,viewerId){
+    var role=roleInGroup(state,groupId,viewerId);
+    if(!role) return [];
+    var list=groupContributions(state,groupId);
+    if(role==="admin") return list.slice();
+    return list.filter(function(c){return c.memberId===viewerId;});
   }
   function addContribution(state,input){
+    if(!roleInGroup(state,input.groupId,input.memberId))
+      return {ok:false,error:"مش عضو في الصندوق ده"};
     var amount=Number(input.amount);
     if(!(amount>0)) return {ok:false,error:"المبلغ لازم يكون أكبر من صفر"};
     if(input.type!=="sadaqah"&&input.type!=="zakat") return {ok:false,error:"نوع المساهمة غير صحيح"};
     if(!input.date) return {ok:false,error:"التاريخ مطلوب"};
-    var c={id:"c"+Date.now()+Math.floor(Math.random()*1e6),memberId:input.memberId,memberName:input.memberName||"",
+    var c={id:uid("c"),groupId:input.groupId,memberId:input.memberId,memberName:input.memberName||"",
       type:input.type,amount:amount,date:input.date,receipt:input.receipt||null,note:input.note||"",
       createdAt:new Date().toISOString()};
-    state.contributions.push(c); // enters total immediately, no confirmation gate
-    state.audit.push({action:"contribution",by:input.memberId,ref:c.id,at:c.createdAt,
+    state.contributions.push(c); // enters the group total immediately, no confirmation gate
+    state.audit.push({groupId:input.groupId,action:"contribution",by:input.memberId,ref:c.id,at:c.createdAt,
       detail:"مساهمة "+(c.type==="zakat"?"زكاة مال":"صدقة")+" بمبلغ "+amount});
     return {ok:true,contribution:c};
   }
   function addDisbursement(state,input){
+    if(roleInGroup(state,input.groupId,input.by)!=="admin")
+      return {ok:false,error:"الصرف لمسؤول الصندوق بس"};
     var amount=Number(input.amount);
     if(!(amount>0)) return {ok:false,error:"المبلغ لازم يكون أكبر من صفر"};
     if(input.type!=="sadaqah"&&input.type!=="zakat") return {ok:false,error:"نوع الصرف غير صحيح"};
     if(!input.category||!String(input.category).trim()) return {ok:false,error:"باب الخير مطلوب"};
     if(!input.date) return {ok:false,error:"التاريخ مطلوب"};
-    var bal=balance(state,input.type);
-    if(amount>bal) return {ok:false,error:"المبلغ أكبر من الرصيد المتاح ("+bal+" جنيه)"};
-    var d={id:"d"+Date.now()+Math.floor(Math.random()*1e6),type:input.type,category:String(input.category).trim(),
-      amount:amount,date:input.date,photo:input.photo||null,note:input.note||"",by:input.by||"admin",
+    var bal=balance(state,input.groupId,input.type);
+    if(amount>bal) return {ok:false,error:"المبلغ أكبر من رصيد الصندوق المتاح ("+bal+" جنيه)"};
+    var d={id:uid("d"),groupId:input.groupId,type:input.type,category:String(input.category).trim(),
+      amount:amount,date:input.date,photo:input.photo||null,note:input.note||"",by:input.by,
       createdAt:new Date().toISOString()};
     state.disbursements.push(d);
-    state.audit.push({action:"disbursement",by:d.by,ref:d.id,at:d.createdAt,
+    state.audit.push({groupId:input.groupId,action:"disbursement",by:d.by,ref:d.id,at:d.createdAt,
       detail:"صرف "+amount+" من "+(d.type==="zakat"?"زكاة المال":"الصدقة")+" في باب: "+d.category});
     return {ok:true,disbursement:d};
   }
-  function monthReport(state,mk){
-    var cs=monthContributions(state,mk), ds=monthDisbursements(state,mk);
+  function monthReport(state,groupId,mk){
+    var cs=monthContributions(state,groupId,mk), ds=monthDisbursements(state,groupId,mk);
     var byCat={}; ds.forEach(function(d){byCat[d.category]=(byCat[d.category]||0)+Number(d.amount);});
-    return {month:mk,participants:participantCount(state,mk),
+    return {groupId:groupId,month:mk,participants:participantCount(state,groupId,mk),
       totalContributed:sum(cs),
       sadaqahContributed:sum(cs.filter(function(c){return c.type==="sadaqah";})),
       zakatContributed:sum(cs.filter(function(c){return c.type==="zakat";})),
       totalDisbursed:sum(ds),disbursedByCategory:byCat,
-      sadaqahBalance:balance(state,"sadaqah"),zakatBalance:balance(state,"zakat")};
+      sadaqahBalance:balance(state,groupId,"sadaqah"),zakatBalance:balance(state,groupId,"zakat")};
   }
-  return {monthKey:monthKey,balance:balance,participantCount:participantCount,
+  return {monthKey:monthKey,groupsForUser:groupsForUser,roleInGroup:roleInGroup,
+    groupMembers:groupMembers,createGroup:createGroup,inviteMember:inviteMember,
+    createInviteLink:createInviteLink,acceptInvite:acceptInvite,transferAdmin:transferAdmin,
+    balance:balance,participantCount:participantCount,
     visibleContributions:visibleContributions,addContribution:addContribution,
     addDisbursement:addDisbursement,monthReport:monthReport,
+    groupContributions:groupContributions,groupDisbursements:groupDisbursements,
     monthContributions:monthContributions,monthDisbursements:monthDisbursements};
 })();
 if(typeof module!=="undefined"&&module.exports) module.exports=BK;
 
-/* ===== Demo UI (local only; Supabase wiring replaces storage at go-live) ===== */
+/* ===== UI: real Supabase mode by default; demo on localhost/file/?demo=1 ===== */
+var SUPABASE_URL="https://fjegakbniuwpasiuuxep.supabase.co";
+var SUPABASE_KEY="sb_publishable_DjAWcfWTlGLoQ9RcQsziRg_0n1CCkWq";
+var DEMO_MODE=/[?&]demo=1/.test(location.search)||location.protocol==="file:"||/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+var sb=null, sessionUser=null, myProfile=null, remoteAgg=null;
+
 if(typeof document!=="undefined"){
-var LS_KEY="bab-alkhair-demo-v1";
-var USERS={member1:{id:"member1",name:"أحمد (تجريبي)",role:"member"},
-           member2:{id:"member2",name:"سارة (تجريبي)",role:"member"},
-           admin:{id:"admin",name:"المسؤول (تجريبي)",role:"admin"}};
+var LS_KEY="bab-alkhair-demo-v2";
+var USERS={mohamed:{id:"mohamed",name:"محمد (تجريبي)"},
+           ahmed:{id:"ahmed",name:"أحمد (تجريبي)"},
+           sara:{id:"sara",name:"سارة (تجريبي)"},
+           khaled:{id:"khaled",name:"خالد (تجريبي)"},
+           mother:{id:"mother",name:"الحاجة أم محمد (تجريبي)"}};
 function todayStr(){var d=new Date();return d.toISOString().slice(0,10);}
 function seed(){
-  var now=todayStr(), mk=now.slice(0,7);
+  var mk=todayStr().slice(0,7);
   var prev=new Date(); prev.setMonth(prev.getMonth()-1);
   var pmk=prev.toISOString().slice(0,7);
-  return {contributions:[
-    {id:"seed1",memberId:"member1",memberName:"أحمد (تجريبي)",type:"sadaqah",amount:1000,date:pmk+"-05",receipt:null,note:"",createdAt:pmk+"-05T10:00:00Z"},
-    {id:"seed2",memberId:"member2",memberName:"سارة (تجريبي)",type:"zakat",amount:2500,date:pmk+"-07",receipt:null,note:"",createdAt:pmk+"-07T10:00:00Z"},
-    {id:"seed3",memberId:"member2",memberName:"سارة (تجريبي)",type:"sadaqah",amount:500,date:mk+"-03",receipt:null,note:"",createdAt:mk+"-03T10:00:00Z"}
-  ],disbursements:[
-    {id:"seedd1",type:"sadaqah",category:"إطعام",amount:600,date:pmk+"-20",photo:null,note:"وجبات أسر محتاجة",by:"admin",createdAt:pmk+"-20T10:00:00Z"}
-  ],audit:[{action:"seed",by:"system",ref:"",at:new Date().toISOString(),detail:"بيانات تجريبية وهمية"}]};
+  function C(id,g,m,n,t,a,d){return{id:id,groupId:g,memberId:m,memberName:n,type:t,amount:a,date:d,receipt:null,note:"",createdAt:d+"T10:00:00Z"};}
+  return {
+    groups:[
+      {id:"g-office",name:"صندوق زمايل المكتب",createdBy:"mohamed",createdAt:pmk+"-01T10:00:00Z"},
+      {id:"g-uni",name:"صندوق زمايل الجامعة",createdBy:"khaled",createdAt:pmk+"-01T10:00:00Z"},
+      {id:"g-family",name:"صندوق العيلة",createdBy:"mother",createdAt:pmk+"-01T10:00:00Z"}
+    ],
+    members:[
+      {groupId:"g-office",userId:"mohamed",name:"محمد (تجريبي)",role:"admin"},
+      {groupId:"g-office",userId:"ahmed",name:"أحمد (تجريبي)",role:"member"},
+      {groupId:"g-office",userId:"sara",name:"سارة (تجريبي)",role:"member"},
+      {groupId:"g-uni",userId:"khaled",name:"خالد (تجريبي)",role:"admin"},
+      {groupId:"g-uni",userId:"mohamed",name:"محمد (تجريبي)",role:"member"},
+      {groupId:"g-uni",userId:"ahmed",name:"أحمد (تجريبي)",role:"member"},
+      {groupId:"g-family",userId:"mother",name:"الحاجة أم محمد (تجريبي)",role:"admin"},
+      {groupId:"g-family",userId:"mohamed",name:"محمد (تجريبي)",role:"member"},
+      {groupId:"g-family",userId:"sara",name:"سارة (تجريبي)",role:"member"}
+    ],
+    invites:[],
+    contributions:[
+      C("seed1","g-office","ahmed","أحمد (تجريبي)","sadaqah",1000,pmk+"-05"),
+      C("seed2","g-office","sara","سارة (تجريبي)","zakat",2500,pmk+"-07"),
+      C("seed3","g-office","sara","سارة (تجريبي)","sadaqah",500,mk+"-03"),
+      C("seed4","g-uni","mohamed","محمد (تجريبي)","sadaqah",700,mk+"-04"),
+      C("seed5","g-uni","ahmed","أحمد (تجريبي)","sadaqah",300,pmk+"-06"),
+      C("seed6","g-family","sara","سارة (تجريبي)","zakat",4000,mk+"-02"),
+      C("seed7","g-family","mohamed","محمد (تجريبي)","sadaqah",900,pmk+"-08")
+    ],
+    disbursements:[
+      {id:"seedd1",groupId:"g-office",type:"sadaqah",category:"إطعام",amount:600,date:pmk+"-20",photo:null,note:"وجبات أسر محتاجة",by:"mohamed",createdAt:pmk+"-20T10:00:00Z"},
+      {id:"seedd2",groupId:"g-family",type:"sadaqah",category:"علاج",amount:400,date:pmk+"-21",photo:null,note:"",by:"mother",createdAt:pmk+"-21T10:00:00Z"}
+    ],
+    audit:[{groupId:"g-office",action:"seed",by:"system",ref:"",at:new Date().toISOString(),detail:"بيانات تجريبية وهمية"}]
+  };
 }
-function load(){try{var s=JSON.parse(localStorage.getItem(LS_KEY));if(s&&s.contributions)return s;}catch(e){}var s=seed();save(s);return s;}
+function load(){try{var s=JSON.parse(localStorage.getItem(LS_KEY));if(s&&s.groups)return s;}catch(e){}var s=seed();save(s);return s;}
 function save(s){try{localStorage.setItem(LS_KEY,JSON.stringify(s));}catch(e){}}
 var state=load();
-function viewer(){return USERS[document.getElementById("roleSelect").value];}
+var currentGroupId=null;
+function me(){ if(!DEMO_MODE&&myProfile) return {id:myProfile.id,name:myProfile.display_name,login:myProfile.login_name};
+ return USERS[document.getElementById("userSelect").value]; }
+function myGroups(){return BK.groupsForUser(state,me().id);}
+function group(){
+  var gs=myGroups();
+  var g=gs.filter(function(x){return x.id===currentGroupId;})[0]||gs[0]||null;
+  currentGroupId=g?g.id:null;
+  return g;
+}
 function fmt(n){return Number(n).toLocaleString("en-US");}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(ch){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch];});}
 function typeBadge(t){return t==="zakat"?'<span class="badge zakat">زكاة مال</span>':'<span class="badge">صدقة</span>';}
 function showMsg(text,ok){var m=document.getElementById("msg");m.textContent=text;m.className="msg "+(ok?"ok":"err");window.scrollTo(0,0);}
+
+function showAuth(show){
+  document.getElementById("authCard").style.display=show?"":"none";
+  document.getElementById("accountBar").style.display=(!show&&!DEMO_MODE)?"":"none";
+  ["fundCard"].forEach(function(id){document.getElementById(id).style.display=show?"none":"";});
+  document.querySelector(".tabs").style.display=show?"none":"";
+  ["home","contribute","mine","disburse","admin","report"].forEach(function(t){
+    if(show)document.getElementById("tab-"+t).style.display="none";});
+  if(!show){var active=document.querySelector(".tabs button.active");
+    document.getElementById("tab-"+(active?active.dataset.tab:"home")).style.display="";}
+}
+function authError(e){
+  var m=(e&&e.message)||String(e||"");
+  if(/signups not allowed|signup.*disabled/i.test(m))return "إنشاء الحسابات مقفول حاليًا من إعدادات المشروع. فعّل Allow new users to sign up في Supabase ثم جرّب تاني.";
+  if(/already registered/i.test(m))return "الإيميل ده مسجل قبل كده، ادخل بكلمة السر.";
+  if(/invalid login credentials/i.test(m))return "الإيميل أو كلمة السر غير صحيحة.";
+  if(/email not confirmed/i.test(m))return "أكّد إيميلك من الرسالة اللي وصلتك الأول.";
+  if(/duplicate|unique|login_name/i.test(m))return "اسم الدخول ده مستخدم قبل كده، اختار غيره.";
+  return m;
+}
+async function ensureProfile(){
+  var r=await sb.from("profiles").select("*").eq("id",sessionUser.id).maybeSingle();
+  if(r.error)throw r.error;
+  if(r.data){myProfile=r.data;return;}
+  var meta=sessionUser.user_metadata||{};
+  var login=(meta.login_name||document.getElementById("authLoginName").value||"").trim().toLowerCase();
+  var disp=(meta.display_name||document.getElementById("authDisplayName").value||login).trim();
+  if(!/^[a-z0-9_.-]{3,30}$/.test(login))throw new Error("اسم الدخول لازم 3-30 حرف إنجليزي صغير أو رقم أو _ . -");
+  var ins=await sb.from("profiles").insert({id:sessionUser.id,login_name:login,display_name:disp}).select().single();
+  if(ins.error)throw ins.error;
+  myProfile=ins.data;
+}
+async function signedUrls(bucket,paths){
+  var out={}; var clean=paths.filter(Boolean);
+  if(!clean.length)return out;
+  var r=await sb.storage.from(bucket).createSignedUrls(clean,3600);
+  if(r.data)r.data.forEach(function(x){if(x.signedUrl)out[x.path]=x.signedUrl;});
+  return out;
+}
+async function loadRemote(){
+  var q=await Promise.all([
+    sb.from("groups").select("*").order("created_at"),
+    sb.from("group_members").select("*"),
+    sb.from("contributions").select("*").order("date",{ascending:false}),
+    sb.from("disbursements").select("*").order("date",{ascending:false}),
+    sb.from("group_invites").select("*").order("created_at",{ascending:false}),
+    sb.from("audit_log").select("*").order("created_at",{ascending:false}).limit(200),
+    sb.from("profiles").select("*")
+  ]);
+  for(var i=0;i<q.length;i++)if(q[i].error)throw q[i].error;
+  var prof={}; q[6].data.forEach(function(x){prof[x.id]=x;});
+  var recUrls=await signedUrls("receipts",q[2].data.map(function(c){return c.receipt_path;}));
+  var disUrls=await signedUrls("disbursements",q[3].data.map(function(d){return d.photo_path;}));
+  state={
+    groups:q[0].data.map(function(g){return{id:g.id,name:g.name,createdBy:g.created_by,createdAt:g.created_at};}),
+    members:q[1].data.map(function(m){var pr=prof[m.user_id];
+      return{groupId:m.group_id,userId:m.user_id,role:m.role,
+        name:pr?pr.display_name:(m.user_id===myProfile.id?myProfile.display_name:"عضو"),
+        login:pr?pr.login_name:""};}),
+    invites:q[4].data.map(function(v){return{id:v.id,groupId:v.group_id,name:v.login_name||"",loginName:v.login_name||"",
+      token:v.token,acceptedBy:v.accepted_by,expiresAt:v.expires_at};}),
+    contributions:q[2].data.map(function(c){var pr=prof[c.member_id];
+      return{id:c.id,groupId:c.group_id,memberId:c.member_id,
+        memberName:pr?pr.display_name:(c.member_id===myProfile.id?myProfile.display_name:"عضو"),
+        type:c.type,amount:Number(c.amount),date:c.date,receipt:recUrls[c.receipt_path]||null,note:c.note||""};}),
+    disbursements:q[3].data.map(function(d){return{id:d.id,groupId:d.group_id,type:d.type,category:d.category,
+      amount:Number(d.amount),date:d.date,photo:disUrls[d.photo_path]||null,note:d.note||"",by:d.created_by};}),
+    audit:q[5].data.map(function(a){return{groupId:a.group_id,action:a.action,by:a.actor,ref:a.ref_id,at:a.created_at,detail:a.action};})
+  };
+  var g=group();
+  remoteAgg=null;
+  if(g){
+    var mk=todayStr().slice(0,7)+"-01";
+    var t=await sb.rpc("group_month_totals",{gid:g.id,month_start:mk});
+    var b=await sb.rpc("group_balances",{gid:g.id});
+    if(t.error)throw t.error; if(b.error)throw b.error;
+    var row=(t.data&&t.data[0])||{};
+    var bal={}; (b.data||[]).forEach(function(x){bal[x.type]=Number(x.balance);});
+    remoteAgg={groupId:g.id,participants:Number(row.participants||0),total:Number(row.total||0),
+      sadaqah:Number(row.sadaqah_total||0),zakat:Number(row.zakat_total||0),
+      sadaqahBal:bal.sadaqah||0,zakatBal:bal.zakat||0};
+  }
+  document.getElementById("accountInfo").textContent="أهلًا "+myProfile.display_name+" ("+myProfile.login_name+")";
+  showAuth(false); render();
+}
+async function refreshRemote(okMsg){
+  try{await loadRemote(); if(okMsg)showMsg(okMsg,true);}
+  catch(e){showMsg(authError(e),false);}
+}
+async function bootReal(){
+  document.getElementById("demoBar").style.display="none";
+  showAuth(true);
+  var ok=await window.__supabaseLibReady;
+  if(!ok||!window.supabase){showMsg("مكتبة Supabase ما اتحملتش. اتأكد من النت وحدّث الصفحة، أو افتح ?demo=1 للتجربة المحلية.",false);return;}
+  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  var s=await sb.auth.getSession();
+  sessionUser=s.data.session?s.data.session.user:null;
+  if(sessionUser){
+    try{await ensureProfile();
+      await sb.rpc("claim_manual_invites");
+      var inv=new URLSearchParams(location.search).get("invite");
+      if(inv){var acc=await sb.rpc("accept_invite",{invite_token:inv});
+        if(acc.error)showMsg(authError(acc.error),false); else currentGroupId=acc.data;
+        history.replaceState(null,"",location.pathname);}
+      await loadRemote();
+    }catch(e){showAuth(true);showMsg(authError(e),false);}
+  }
+}
 function disbRow(d){
   return '<div class="row"><div>'+typeBadge(d.type)+' <strong>'+esc(d.category)+'</strong><div class="muted">'+esc(d.date)+(d.note?" — "+esc(d.note):"")+'</div>'
     +(d.photo?'<img class="thumb" alt="صورة التحويل" src="'+d.photo+'">':'<div class="muted">من غير صورة تحويل</div>')
     +'</div><div><strong>'+fmt(d.amount)+'</strong> جنيه</div></div>';
 }
+function contribRow(c,showName){
+  return '<div class="row"><div>'+typeBadge(c.type)+(showName?' <strong>'+esc(c.memberName)+'</strong>':'')
+    +'<div class="muted">'+esc(c.date)+(c.note?" — "+esc(c.note):"")+'</div>'
+    +(c.receipt?'<img class="thumb" alt="الإيصال" src="'+c.receipt+'">':(showName?'<div class="muted">من غير إيصال</div>':''))
+    +'</div><div><strong>'+fmt(c.amount)+'</strong> جنيه</div></div>';
+}
 function render(){
-  var v=viewer(), mk=todayStr().slice(0,7);
+  var v=me(), g=group(), mk=todayStr().slice(0,7);
+  var sel=document.getElementById("groupSelect");
+  sel.innerHTML=myGroups().map(function(x){
+    return '<option value="'+esc(x.id)+'"'+(g&&x.id===g.id?" selected":"")+'>'+esc(x.name)+'</option>';
+  }).join("");
+  var role=g?BK.roleInGroup(state,g.id,v.id):null;
+  document.getElementById("myRoleBadge").textContent=
+    role==="admin"?"أنا مسؤول الصندوق ده":(role==="member"?"أنا عضو في الصندوق ده":"مش في أي صندوق");
+  document.querySelectorAll(".groupName").forEach(function(el){el.textContent=g?g.name:"";});
   var monthNames=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
   var label=monthNames[Number(mk.slice(5,7))-1]+" "+mk.slice(0,4);
-  document.getElementById("monthTitle").textContent="شهر "+label;
-  document.getElementById("reportTitle").textContent="تقرير شهر "+label;
-  var rep=BK.monthReport(state,mk);
+  document.getElementById("monthTitle").textContent=(g?g.name+" — ":"")+"شهر "+label;
+  document.getElementById("reportTitle").textContent="تقرير "+(g?g.name+" ":"")+"شهر "+label;
+  if(!g){showMsg("مش عضو في أي صندوق لسه. أنشئ صندوق باسم الصندوق أو استنى دعوة.",false);return;}
+  var rep=BK.monthReport(state,g.id,mk);
+  if(!DEMO_MODE&&remoteAgg&&remoteAgg.groupId===g.id){rep.participants=remoteAgg.participants;rep.totalContributed=remoteAgg.total;
+   rep.sadaqahContributed=remoteAgg.sadaqah;rep.zakatContributed=remoteAgg.zakat;
+   rep.sadaqahBalance=remoteAgg.sadaqahBal;rep.zakatBalance=remoteAgg.zakatBal;}
   document.getElementById("statParticipants").textContent=rep.participants;
-  var mineThisMonth=state.contributions.some(function(c){return c.memberId===v.id&&BK.monthKey(c.date)===mk;});
-  document.getElementById("statMyStatus").textContent=v.role==="admin"?"مسؤول":(mineThisMonth?"شاركت ✓":"لسه");
+  var mineThisMonth=BK.groupContributions(state,g.id).some(function(c){return c.memberId===v.id&&BK.monthKey(c.date)===mk;});
+  document.getElementById("statMyStatus").textContent=mineThisMonth?"شاركت ✓":"لسه";
   document.getElementById("statSadaqahBal").textContent=fmt(rep.sadaqahBalance);
   document.getElementById("statZakatBal").textContent=fmt(rep.zakatBalance);
   document.getElementById("statMonthTotal").textContent=fmt(rep.totalContributed);
   document.getElementById("statMonthDisbursed").textContent=fmt(rep.totalDisbursed);
-  var ds=state.disbursements.slice().sort(function(a,b){return b.date.localeCompare(a.date);});
-  document.getElementById("recentDisbursements").innerHTML=ds.slice(0,3).map(disbRow).join("")||'<p class="muted">لسه مفيش صرف.</p>';
-  document.getElementById("allDisbursements").innerHTML=ds.map(disbRow).join("")||'<p class="muted">لسه مفيش صرف.</p>';
-  var mine=BK.visibleContributions(state,v).filter(function(c){return c.memberId===v.id;})
+  var ds=BK.groupDisbursements(state,g.id).slice().sort(function(a,b){return b.date.localeCompare(a.date);});
+  document.getElementById("recentDisbursements").innerHTML=ds.slice(0,3).map(disbRow).join("")||'<p class="muted">لسه مفيش صرف في الدائرة دي.</p>';
+  document.getElementById("allDisbursements").innerHTML=ds.map(disbRow).join("")||'<p class="muted">لسه مفيش صرف في الدائرة دي.</p>';
+  var mine=BK.visibleContributions(state,g.id,v.id).filter(function(c){return c.memberId===v.id;})
     .sort(function(a,b){return b.date.localeCompare(a.date);});
-  document.getElementById("myContributions").innerHTML=mine.map(function(c){
-    return '<div class="row"><div>'+typeBadge(c.type)+'<div class="muted">'+esc(c.date)+(c.note?" — "+esc(c.note):"")+'</div>'
-      +(c.receipt?'<img class="thumb" alt="الإيصال" src="'+c.receipt+'">':'')
-      +'</div><div><strong>'+fmt(c.amount)+'</strong> جنيه</div></div>';
-  }).join("")||'<p class="muted">لسه ما سجلتش مساهمات.</p>';
-  document.getElementById("adminTab").style.display=v.role==="admin"?"":"none";
-  if(v.role==="admin"){
-    var all=BK.visibleContributions(state,v).sort(function(a,b){return b.date.localeCompare(a.date);});
-    document.getElementById("adminContributions").innerHTML=all.map(function(c){
-      return '<div class="row"><div>'+typeBadge(c.type)+' <strong>'+esc(c.memberName)+'</strong><div class="muted">'+esc(c.date)+(c.note?" — "+esc(c.note):"")+'</div>'
-        +(c.receipt?'<img class="thumb" alt="الإيصال" src="'+c.receipt+'">':'<div class="muted">من غير إيصال</div>')
-        +'</div><div><strong>'+fmt(c.amount)+'</strong> جنيه</div></div>';
-    }).join("")||'<p class="muted">لسه مفيش مساهمات.</p>';
-    document.getElementById("auditLog").innerHTML=state.audit.slice().reverse().map(function(a){
-      return '<div class="row"><div>'+esc(a.detail)+'<div class="muted">'+esc(String(a.at).slice(0,16).replace("T"," "))+'</div></div></div>';
+  document.getElementById("myContributions").innerHTML=mine.map(function(c){return contribRow(c,false);}).join("")
+    ||'<p class="muted">لسه ما سجلتش مساهمات في الدائرة دي.</p>';
+  document.getElementById("adminTab").style.display=role==="admin"?"":"none";
+  if(role==="admin"){
+    document.getElementById("groupMembers").innerHTML=BK.groupMembers(state,g.id).map(function(m){
+      return '<div class="row"><span>'+esc(m.name)+' <span class="muted">('+esc(m.userId)+')</span></span>'
+        +'<span><span class="badge">'+(m.role==="admin"?"مسؤول الصندوق":"عضو")+'</span>'
+        +(m.role!=="admin"?' <button class="small ghost transferAdmin" data-user="'+esc(m.userId)+'" type="button">نقل المسؤولية ليه</button>':'')
+        +'</span></div>';
     }).join("");
+    document.querySelectorAll(".transferAdmin").forEach(function(b){
+      b.addEventListener("click",async function(){
+        if(!window.confirm("تنقل مسؤولية الصندوق للعضو ده وتبقى عضو عادي؟"))return;
+        if(!DEMO_MODE){
+          var tr=await sb.rpc("transfer_admin",{gid:g.id,new_admin:b.dataset.user});
+          if(tr.error){showMsg(authError(tr.error),false);return;}
+          await refreshRemote("اتنقلت مسؤولية «"+g.name+"» وبقيت عضو عادي فيه.");return;
+        }
+        var res=BK.transferAdmin(state,{groupId:g.id,byUserId:me().id,toUserId:b.dataset.user});
+        if(!res.ok){showMsg(res.error,false);return;}
+        save(state);render();
+        showMsg("اتنقلت مسؤولية «"+g.name+"» وبقيت عضو عادي فيه.",true);
+      });
+    });
+    var invs=state.invites.filter(function(i){return i.groupId===g.id;});
+    document.getElementById("groupInvites").innerHTML=invs.length
+      ?'<p class="muted">دعوات: '+invs.map(function(i){return esc(i.name||("رابط دعوة"+(i.acceptedBy?" (اتستخدم)":"")));}).join("، ")+'</p>':"";
+    var all=BK.visibleContributions(state,g.id,v.id).sort(function(a,b){return b.date.localeCompare(a.date);});
+    document.getElementById("adminContributions").innerHTML=all.map(function(c){return contribRow(c,true);}).join("")
+      ||'<p class="muted">لسه مفيش مساهمات في الدائرة دي.</p>';
+    document.getElementById("auditLog").innerHTML=state.audit.filter(function(a){return a.groupId===g.id;})
+      .slice().reverse().map(function(a){
+        return '<div class="row"><div>'+esc(a.detail)+'<div class="muted">'+esc(String(a.at).slice(0,16).replace("T"," "))+'</div></div></div>';
+      }).join("");
   }
   var cats=Object.keys(rep.disbursedByCategory);
   document.getElementById("reportBody").innerHTML=
-    '<div class="row"><span>عدد المشاركين</span><strong>'+rep.participants+'</strong></div>'
+    '<div class="row"><span>الصندوق</span><strong>'+esc(g.name)+'</strong></div>'
+    +'<div class="row"><span>عدد المشاركين</span><strong>'+rep.participants+'</strong></div>'
     +'<div class="row"><span>إجمالي مساهمات الشهر</span><strong>'+fmt(rep.totalContributed)+' جنيه</strong></div>'
     +'<div class="row"><span>منها صدقة</span><strong>'+fmt(rep.sadaqahContributed)+' جنيه</strong></div>'
     +'<div class="row"><span>منها زكاة مال</span><strong>'+fmt(rep.zakatContributed)+' جنيه</strong></div>'
@@ -304,14 +665,81 @@ document.querySelectorAll(".tabs button").forEach(function(b){
       document.getElementById("tab-"+t).style.display=t===b.dataset.tab?"":"none";});
   });
 });
-document.getElementById("roleSelect").addEventListener("change",render);
-document.getElementById("resetDemo").addEventListener("click",function(){state=seed();save(state);render();showMsg("اتصفرت البيانات التجريبية.",true);});
+document.getElementById("userSelect").addEventListener("change",function(){currentGroupId=null;render();});
+document.getElementById("groupSelect").addEventListener("change",function(){currentGroupId=this.value;if(DEMO_MODE)render();else refreshRemote();});
+document.getElementById("createGroup").addEventListener("click",async function(){
+  var v=me();
+  if(!DEMO_MODE){
+    var name=document.getElementById("newGroupName").value.trim();
+    if(!name){showMsg("اسم الصندوق مطلوب",false);return;}
+    var r=await sb.rpc("create_group",{group_name:name});
+    if(r.error){showMsg(authError(r.error),false);return;}
+    currentGroupId=r.data;document.getElementById("newGroupName").value="";
+    await refreshRemote("اتعمل صندوق «"+name+"» وبقيت مسؤول الصندوق. ضيف أعضاءه باسم الدخول من لوحة المسؤول.");return;
+  }
+  var res=BK.createGroup(state,{name:document.getElementById("newGroupName").value,creatorId:v.id,creatorName:v.name});
+  if(!res.ok){showMsg(res.error,false);return;}
+  currentGroupId=res.group.id;save(state);render();
+  document.getElementById("newGroupName").value="";
+  showMsg("اتعمل صندوق «"+res.group.name+"» وبقيت مسؤول الصندوق. ضيف أعضاءه باسم الدخول من لوحة المسؤول.",true);
+});
+document.getElementById("inviteSubmit").addEventListener("click",async function(){
+  var g=group(); if(!g)return;
+  if(!DEMO_MODE){
+    var login2=document.getElementById("inviteName").value.trim().toLowerCase();
+    if(!login2){showMsg("اسم دخول العضو مطلوب",false);return;}
+    var r2=await sb.rpc("add_member_by_login",{gid:g.id,member_login:login2});
+    if(r2.error){showMsg(authError(r2.error),false);return;}
+    document.getElementById("inviteName").value="";
+    await refreshRemote(r2.data==="invited"
+      ?"اسم الدخول ده لسه مش مسجل؛ اتسجلت دعوة باسمه وهينضم تلقائيًا أول ما يعمل حساب بنفس اسم الدخول."
+      :"اتضاف العضو لصندوق «"+g.name+"».");return;
+  }
+  var login=document.getElementById("inviteName").value.trim().toLowerCase();
+  var known=USERS[login];
+  var res=BK.inviteMember(state,{groupId:g.id,byUserId:me().id,userId:login,
+    name:known?known.name:login});
+  if(!res.ok){showMsg(res.error,false);return;}
+  save(state);render();
+  document.getElementById("inviteName").value="";
+  showMsg("اتضاف العضو لصندوق «"+g.name+"».",true);
+});
+document.getElementById("inviteLinkSubmit").addEventListener("click",async function(){
+  var g=group(); if(!g)return;
+  if(!DEMO_MODE){
+    var r3=await sb.from("group_invites").insert({group_id:g.id,invited_by:myProfile.id}).select().single();
+    if(r3.error){showMsg(authError(r3.error),false);return;}
+    document.getElementById("inviteLinkOut").value=location.origin+location.pathname+"?invite="+r3.data.token;
+    await refreshRemote("اتعمل رابط دعوة لصندوق «"+g.name+"»، صالح 14 يوم ولاستخدام واحد.");return;
+  }
+  var res=BK.createInviteLink(state,{groupId:g.id,byUserId:me().id});
+  if(!res.ok){showMsg(res.error,false);return;}
+  save(state);render();
+  document.getElementById("inviteLinkOut").value=res.link;
+  showMsg("اتعمل رابط دعوة لصندوق «"+g.name+"»، صالح 14 يوم.",true);
+});
+document.getElementById("resetDemo").addEventListener("click",function(){state=seed();currentGroupId=null;save(state);render();showMsg("اتصفرت البيانات التجريبية.",true);});
 document.getElementById("cDate").value=todayStr();
 document.getElementById("dDate").value=todayStr();
 document.getElementById("cSubmit").addEventListener("click",function(){
-  var v=viewer();
+  var v=me(), g=group(); if(!g)return;
+  if(!DEMO_MODE){(async function(){
+    var amount=Number(document.getElementById("cAmount").value);
+    if(!(amount>0)){showMsg("المبلغ لازم يكون أكبر من صفر",false);return;}
+    var path=null, f=document.getElementById("cReceipt").files[0];
+    if(f){path=g.id+"/"+myProfile.id+"/"+Date.now()+"-"+f.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+      var up=await sb.storage.from("receipts").upload(path,f);
+      if(up.error){showMsg("رفع الإيصال فشل: "+authError(up.error),false);return;}}
+    var ins=await sb.from("contributions").insert({group_id:g.id,member_id:myProfile.id,
+      type:document.getElementById("cType").value,amount:amount,
+      date:document.getElementById("cDate").value,receipt_path:path,
+      note:document.getElementById("cNote").value});
+    if(ins.error){showMsg(authError(ins.error),false);return;}
+    document.getElementById("cAmount").value="";document.getElementById("cNote").value="";
+    await refreshRemote("اتسجلت مساهمتك في «"+g.name+"» ودخلت إجماليها. جزاك الله خيرًا.");
+  })();return;}
   readFile(document.getElementById("cReceipt"),function(receipt){
-    var res=BK.addContribution(state,{memberId:v.id,memberName:v.name,
+    var res=BK.addContribution(state,{groupId:g.id,memberId:v.id,memberName:v.name,
       type:document.getElementById("cType").value,
       amount:document.getElementById("cAmount").value,
       date:document.getElementById("cDate").value,receipt:receipt,
@@ -319,35 +747,90 @@ document.getElementById("cSubmit").addEventListener("click",function(){
     if(!res.ok){showMsg(res.error,false);return;}
     save(state);render();
     document.getElementById("cAmount").value="";document.getElementById("cNote").value="";
-    showMsg("اتسجلت مساهمتك ودخلت الإجمالي. جزاك الله خيرًا.",true);
+    showMsg("اتسجلت مساهمتك في «"+g.name+"» ودخلت إجماليها. جزاك الله خيرًا.",true);
   });
 });
 document.getElementById("dSubmit").addEventListener("click",function(){
+  var g=group(); if(!g)return;
+  if(!DEMO_MODE){(async function(){
+    var amount=Number(document.getElementById("dAmount").value);
+    var cat=document.getElementById("dCategory").value.trim();
+    if(!(amount>0)||!cat){showMsg("المبلغ وباب الخير مطلوبين",false);return;}
+    var path=null, f=document.getElementById("dPhoto").files[0];
+    if(f){path=g.id+"/"+Date.now()+"-"+f.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+      var up=await sb.storage.from("disbursements").upload(path,f);
+      if(up.error){showMsg("رفع صورة التحويل فشل: "+authError(up.error),false);return;}}
+    var ins=await sb.from("disbursements").insert({group_id:g.id,
+      type:document.getElementById("dType").value,category:cat,amount:amount,
+      date:document.getElementById("dDate").value,photo_path:path,
+      note:document.getElementById("dNote").value,created_by:myProfile.id});
+    if(ins.error){showMsg(/exceeds available/.test(ins.error.message)
+      ?"المبلغ أكبر من رصيد الصندوق المتاح من النوع ده.":authError(ins.error),false);return;}
+    document.getElementById("dAmount").value="";document.getElementById("dCategory").value="";document.getElementById("dNote").value="";
+    await refreshRemote("اتسجل الصرف في «"+g.name+"» وبقى ظاهر لأعضاء الصندوق.");
+  })();return;}
   readFile(document.getElementById("dPhoto"),function(photo){
-    var res=BK.addDisbursement(state,{type:document.getElementById("dType").value,
+    var res=BK.addDisbursement(state,{groupId:g.id,type:document.getElementById("dType").value,
       category:document.getElementById("dCategory").value,
       amount:document.getElementById("dAmount").value,
       date:document.getElementById("dDate").value,photo:photo,
-      note:document.getElementById("dNote").value,by:"admin"});
+      note:document.getElementById("dNote").value,by:me().id});
     if(!res.ok){showMsg(res.error,false);return;}
     save(state);render();
     document.getElementById("dAmount").value="";document.getElementById("dCategory").value="";document.getElementById("dNote").value="";
-    showMsg("اتسجل الصرف وبقى ظاهر للكل.",true);
+    showMsg("اتسجل الصرف في «"+g.name+"» وبقى ظاهر لأعضاء الصندوق.",true);
   });
 });
 document.getElementById("exportCsv").addEventListener("click",function(){
-  var mk=todayStr().slice(0,7), rep=BK.monthReport(state,mk);
-  var rows=[["البند","القيمة"],["الشهر",mk],["عدد المشاركين",rep.participants],
+  var g=group(); if(!g)return;
+  var mk=todayStr().slice(0,7), rep=BK.monthReport(state,g.id,mk);
+  if(!DEMO_MODE&&remoteAgg&&remoteAgg.groupId===g.id){rep.participants=remoteAgg.participants;rep.totalContributed=remoteAgg.total;
+   rep.sadaqahContributed=remoteAgg.sadaqah;rep.zakatContributed=remoteAgg.zakat;
+   rep.sadaqahBalance=remoteAgg.sadaqahBal;rep.zakatBalance=remoteAgg.zakatBal;}
+  var rows=[["البند","القيمة"],["الصندوق",g.name],["الشهر",mk],["عدد المشاركين",rep.participants],
     ["إجمالي المساهمات",rep.totalContributed],["صدقة",rep.sadaqahContributed],["زكاة مال",rep.zakatContributed],
     ["إجمالي الصرف",rep.totalDisbursed],["رصيد الصدقة المرحل",rep.sadaqahBalance],["رصيد زكاة المال المرحل",rep.zakatBalance]];
   Object.keys(rep.disbursedByCategory).forEach(function(k){rows.push(["صرف: "+k,rep.disbursedByCategory[k]]);});
   var csv="\ufeff"+rows.map(function(r){return r.join(",");}).join("\n");
   var a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
-  a.download="bab-alkhair-"+mk+".csv";a.click();
+  a.download="bab-alkhair-"+g.id+"-"+mk+".csv";a.click();
 });
 document.getElementById("printReport").addEventListener("click",function(){window.print();});
-render();
+document.getElementById("signUpBtn").addEventListener("click",async function(){
+  if(DEMO_MODE)return;
+  var email=document.getElementById("authEmail").value.trim();
+  var pass=document.getElementById("authPassword").value;
+  var login=document.getElementById("authLoginName").value.trim().toLowerCase();
+  var disp=document.getElementById("authDisplayName").value.trim();
+  if(!email||pass.length<8){showMsg("الإيميل وكلمة سر 8 حروف على الأقل مطلوبين.",false);return;}
+  if(!/^[a-z0-9_.-]{3,30}$/.test(login)){showMsg("اسم الدخول لازم 3-30 حرف إنجليزي صغير أو رقم أو _ . -",false);return;}
+  if(!disp){showMsg("الاسم الظاهر مطلوب.",false);return;}
+  var r=await sb.auth.signUp({email:email,password:pass,
+    options:{data:{login_name:login,display_name:disp},
+      emailRedirectTo:location.origin+location.pathname}});
+  if(r.error){showMsg(authError(r.error),false);return;}
+  if(r.data.session){sessionUser=r.data.session.user;bootReal();}
+  else showMsg("اتعمل الحساب. أكّد إيميلك من الرسالة اللي وصلتك، وبعدها ادخل.",true);
+});
+document.getElementById("signInBtn").addEventListener("click",async function(){
+  if(DEMO_MODE)return;
+  var r=await sb.auth.signInWithPassword({
+    email:document.getElementById("authEmail").value.trim(),
+    password:document.getElementById("authPassword").value});
+  if(r.error){showMsg(authError(r.error),false);return;}
+  sessionUser=r.data.user;bootReal();
+});
+document.getElementById("signOutBtn").addEventListener("click",async function(){
+  await sb.auth.signOut();sessionUser=null;myProfile=null;state=freshEmpty();showAuth(true);
+});
+function freshEmpty(){return{groups:[],members:[],invites:[],contributions:[],disbursements:[],audit:[]};}
+if(DEMO_MODE){document.getElementById("demoBar").style.display="";
+ document.getElementById("authCard").style.display="none";
+ document.getElementById("fundCard").style.display="";
+ document.querySelector(".tabs").style.display="";
+ document.getElementById("tab-home").style.display="";render();}
+else{state=freshEmpty();bootReal();}
 }
 </script>
 </body>

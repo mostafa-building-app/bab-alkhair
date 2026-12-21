@@ -217,7 +217,7 @@ check("schema cases table + RLS", schema.includes("create table if not exists pu
 check("schema case_id migration idempotent", schema.includes("add column if not exists case_id") && schema.includes("MIGRATION 2026-12-22"));
 check("schema case remaining guard", schema.includes("check_case_transfer") && schema.includes("amount exceeds case remaining"));
 check("schema case categories check", schema.includes("'أدوية','كشوفات','زواج','مساعدة','مواد غذائية','أخرى'"));
-check("demo behind explicit link only", html.includes('href="?demo=1"'));
+check("no demo link on live login screen", !html.includes('href="?demo=1"'));
 
 // UI path (jsdom): demo seeds 3 groups, switcher works, role per group
 const doc = window.document;

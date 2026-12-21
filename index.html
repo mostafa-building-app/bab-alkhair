@@ -47,6 +47,10 @@ img.thumb{max-width:120px;border-radius:10px;display:block;margin-top:6px}
 select.inline{width:auto;display:inline-block}
 .group-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .group-bar select{flex:1;min-width:180px;width:auto;font-weight:700}
+.progress{height:12px;background:var(--teal-soft);border-radius:999px;overflow:hidden;margin:8px 0}
+.progress>div{height:100%;background:var(--teal);border-radius:999px}
+.case-card{border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:12px}
+.badge.done{background:#dcfce7;color:#166534}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 </style>
 </head>
@@ -106,6 +110,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 <button data-tab="contribute" type="button">ساهمت</button>
 <button data-tab="mine" type="button">مساهماتي</button>
 <button data-tab="disburse" type="button">الصرف</button>
+<button data-tab="cases" type="button">الحالات</button>
 <button data-tab="admin" id="adminTab" type="button" style="display:none">لوحة المسؤول</button>
 <button data-tab="report" type="button">تقرير الشهر</button>
 </nav>
@@ -152,6 +157,36 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 <div class="card"><h2>عمليات صرف <span class="groupName"></span></h2><div id="allDisbursements"></div></div>
 </section>
 
+<section id="tab-cases" style="display:none">
+<div class="card">
+<h2>حالات <span class="groupName"></span> المحتاجة مساعدة</h2>
+<p class="muted">الحالات ظاهرة لأعضاء الصندوق ده بس. مسؤول الصندوق هو اللي بيضيف الحالات ويسجل التحويلات ليها، والتحويل بيتصرف من رصيد الصندوق (صدقة أو زكاة مال) وبيظهر للكل.</p>
+<div class="grid">
+<div class="stat"><div class="num" id="casesNeededTotal">0</div><div class="lbl">إجمالي المطلوب للحالات (جنيه)</div></div>
+<div class="stat"><div class="num" id="casesTransferredTotal">0</div><div class="lbl">إجمالي المساعدات المحولة (جنيه)</div></div>
+<div class="stat"><div class="num" id="casesRemainingTotal">0</div><div class="lbl">الباقي للحالات (جنيه)</div></div>
+<div class="stat"><div class="num" id="casesOpenCount">0</div><div class="lbl">حالة مفتوحة</div></div>
+</div>
+<label>تصفية حسب التصنيف</label>
+<select id="caseFilterCategory"><option value="">كل التصنيفات</option></select>
+<label>تصفية حسب الحالة</label>
+<select id="caseFilterStatus"><option value="">الكل</option><option value="open">مفتوحة</option><option value="completed">مكتملة</option></select>
+</div>
+<div class="card" id="addCaseCard" style="display:none">
+<h2>إضافة حالة جديدة (لمسؤول الصندوق بس)</h2>
+<label>عنوان الحالة</label>
+<input id="caseTitle" type="text" placeholder="مثال: عملية جراحية لأسرة محتاجة">
+<label>وصف الحالة</label>
+<textarea id="caseDesc" rows="2" placeholder="تفاصيل الحالة من غير بيانات شخصية حساسة"></textarea>
+<label>التصنيف</label>
+<select id="caseCategory"></select>
+<label>المبلغ المطلوب (جنيه)</label>
+<input id="caseAmountNeeded" type="number" min="1" step="any" inputmode="decimal">
+<button id="caseSubmit" type="button">إضافة الحالة</button>
+</div>
+<div class="card"><h2>الحالات</h2><div id="casesList"></div></div>
+</section>
+
 <section id="tab-admin" style="display:none">
 <div class="card">
 <h2>أعضاء <span class="groupName"></span> (للمسؤول بس)</h2>
@@ -176,6 +211,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 <h2>تسجيل صرف من رصيد الصندوق</h2>
 <label>من رصيد</label>
 <select id="dType"><option value="sadaqah">الصدقة العامة</option><option value="zakat">زكاة المال (مصارف الزكاة بس)</option></select>
+<label>تحويل لحالة (اختياري)</label>
+<select id="dCase"><option value="">صرف عام من غير حالة</option></select>
 <label>باب الخير</label>
 <input id="dCategory" type="text" placeholder="مثال: كفالة أيتام / إطعام / علاج">
 <label>المبلغ (جنيه)</label>
@@ -352,17 +389,83 @@ var BK = (function(){
     var amount=Number(input.amount);
     if(!(amount>0)) return {ok:false,error:"المبلغ لازم يكون أكبر من صفر"};
     if(input.type!=="sadaqah"&&input.type!=="zakat") return {ok:false,error:"نوع الصرف غير صحيح"};
-    if(!input.category||!String(input.category).trim()) return {ok:false,error:"باب الخير مطلوب"};
+    var linkedCase=null;
+    if(input.caseId){
+      linkedCase=(state.cases||[]).filter(function(c){return c.id===input.caseId;})[0];
+      if(!linkedCase||linkedCase.groupId!==input.groupId)
+        return {ok:false,error:"الحالة دي مش في الصندوق ده"};
+      var ct=caseTotals(state,linkedCase.id);
+      if(ct.status==="completed") return {ok:false,error:"الحالة دي مكتملة خلاص"};
+      if(amount>ct.remaining)
+        return {ok:false,error:"المبلغ أكبر من الباقي للحالة ("+ct.remaining+" جنيه)"};
+    }
+    var category=String(input.category||"").trim()||(linkedCase?linkedCase.category:"");
+    if(!category) return {ok:false,error:"باب الخير مطلوب"};
     if(!input.date) return {ok:false,error:"التاريخ مطلوب"};
     var bal=balance(state,input.groupId,input.type);
     if(amount>bal) return {ok:false,error:"المبلغ أكبر من رصيد الصندوق المتاح ("+bal+" جنيه)"};
-    var d={id:uid("d"),groupId:input.groupId,type:input.type,category:String(input.category).trim(),
+    var d={id:uid("d"),groupId:input.groupId,caseId:linkedCase?linkedCase.id:null,type:input.type,category:category,
       amount:amount,date:input.date,photo:input.photo||null,note:input.note||"",by:input.by,
       createdAt:new Date().toISOString()};
     state.disbursements.push(d);
     state.audit.push({groupId:input.groupId,action:"disbursement",by:d.by,ref:d.id,at:d.createdAt,
-      detail:"صرف "+amount+" من "+(d.type==="zakat"?"زكاة المال":"الصدقة")+" في باب: "+d.category});
+      detail:"صرف "+amount+" من "+(d.type==="zakat"?"زكاة المال":"الصدقة")+" في باب: "+d.category
+        +(linkedCase?" — تحويل لحالة: "+linkedCase.title:"")});
     return {ok:true,disbursement:d};
+  }
+  var CASE_CATEGORIES=["أدوية","كشوفات","زواج","مساعدة","مواد غذائية","أخرى"];
+  function groupCases(state,groupId){
+    return (state.cases||[]).filter(function(c){return c.groupId===groupId;});
+  }
+  // Cases are visible to that fund's members only; non-members see nothing.
+  function visibleCases(state,groupId,viewerId){
+    if(!roleInGroup(state,groupId,viewerId)) return [];
+    return groupCases(state,groupId);
+  }
+  function addCase(state,input){
+    if(roleInGroup(state,input.groupId,input.by)!=="admin")
+      return {ok:false,error:"إضافة الحالات لمسؤول الصندوق بس"};
+    var title=String(input.title||"").trim();
+    if(!title) return {ok:false,error:"عنوان الحالة مطلوب"};
+    if(CASE_CATEGORIES.indexOf(input.category)<0)
+      return {ok:false,error:"تصنيف الحالة غير صحيح"};
+    var needed=Number(input.amountNeeded);
+    if(!(needed>0)) return {ok:false,error:"المبلغ المطلوب لازم يكون أكبر من صفر"};
+    if(!state.cases) state.cases=[];
+    var c={id:uid("case"),groupId:input.groupId,title:title,
+      description:String(input.description||"").trim(),category:input.category,
+      amountNeeded:needed,createdBy:input.by,createdAt:new Date().toISOString()};
+    state.cases.push(c);
+    state.audit.push({groupId:input.groupId,action:"case_created",by:input.by,ref:c.id,at:c.createdAt,
+      detail:"إضافة حالة ("+c.category+"): "+title+" — المطلوب "+needed+" جنيه"});
+    return {ok:true,case:c};
+  }
+  function caseTransfers(state,caseId){
+    return state.disbursements.filter(function(d){return d.caseId===caseId;});
+  }
+  // Status is derived: completed exactly when remaining reaches 0.
+  function caseTotals(state,caseId){
+    var c=(state.cases||[]).filter(function(x){return x.id===caseId;})[0];
+    if(!c) return null;
+    var transferred=sum(caseTransfers(state,caseId));
+    var remaining=Math.max(Number(c.amountNeeded)-transferred,0);
+    return {caseId:caseId,amountNeeded:Number(c.amountNeeded),transferred:transferred,
+      remaining:remaining,
+      progress:Number(c.amountNeeded)>0?Math.min(transferred/Number(c.amountNeeded)*100,100):0,
+      status:remaining<=0?"completed":"open"};
+  }
+  function casesSummary(state,groupId){
+    var list=groupCases(state,groupId), byCategory={};
+    var needed=0,transferred=0,remaining=0,open=0,completed=0;
+    list.forEach(function(c){
+      var t=caseTotals(state,c.id);
+      needed+=t.amountNeeded; transferred+=t.transferred; remaining+=t.remaining;
+      if(t.status==="completed")completed++; else open++;
+      var b=byCategory[c.category]||(byCategory[c.category]={needed:0,transferred:0,remaining:0,count:0});
+      b.needed+=t.amountNeeded; b.transferred+=t.transferred; b.remaining+=t.remaining; b.count++;
+    });
+    return {groupId:groupId,count:list.length,openCount:open,completedCount:completed,
+      totalNeeded:needed,totalTransferred:transferred,totalRemaining:remaining,byCategory:byCategory};
   }
   function monthReport(state,groupId,mk){
     var cs=monthContributions(state,groupId,mk), ds=monthDisbursements(state,groupId,mk);
@@ -381,7 +484,9 @@ var BK = (function(){
     visibleContributions:visibleContributions,addContribution:addContribution,
     addDisbursement:addDisbursement,monthReport:monthReport,
     groupContributions:groupContributions,groupDisbursements:groupDisbursements,
-    monthContributions:monthContributions,monthDisbursements:monthDisbursements};
+    monthContributions:monthContributions,monthDisbursements:monthDisbursements,
+    CASE_CATEGORIES:CASE_CATEGORIES,groupCases:groupCases,visibleCases:visibleCases,
+    addCase:addCase,caseTransfers:caseTransfers,caseTotals:caseTotals,casesSummary:casesSummary};
 })();
 if(typeof module!=="undefined"&&module.exports) module.exports=BK;
 
@@ -392,7 +497,7 @@ var DEMO_MODE=/[?&]demo=1/.test(location.search)||location.protocol==="file:"||/
 var sb=null, sessionUser=null, myProfile=null, remoteAgg=null;
 
 if(typeof document!=="undefined"){
-var LS_KEY="bab-alkhair-demo-v2";
+var LS_KEY="bab-alkhair-demo-v3";
 var USERS={mohamed:{id:"mohamed",name:"محمد (تجريبي)"},
            ahmed:{id:"ahmed",name:"أحمد (تجريبي)"},
            sara:{id:"sara",name:"سارة (تجريبي)"},
@@ -431,14 +536,19 @@ function seed(){
       C("seed6","g-family","sara","سارة (تجريبي)","zakat",4000,mk+"-02"),
       C("seed7","g-family","mohamed","محمد (تجريبي)","sadaqah",900,pmk+"-08")
     ],
+    cases:[
+      {id:"seedcase1",groupId:"g-office",title:"أدوية شهرية لأسرة محتاجة (تجريبي)",description:"علاج شهري مستمر",category:"أدوية",amountNeeded:3000,createdBy:"mohamed",createdAt:pmk+"-15T10:00:00Z"},
+      {id:"seedcase2",groupId:"g-office",title:"شنط مواد غذائية (تجريبي)",description:"",category:"مواد غذائية",amountNeeded:1000,createdBy:"mohamed",createdAt:pmk+"-16T10:00:00Z"},
+      {id:"seedcase3",groupId:"g-family",title:"كشوفات وتحاليل (تجريبي)",description:"",category:"كشوفات",amountNeeded:800,createdBy:"mother",createdAt:pmk+"-16T10:00:00Z"}
+    ],
     disbursements:[
-      {id:"seedd1",groupId:"g-office",type:"sadaqah",category:"إطعام",amount:600,date:pmk+"-20",photo:null,note:"وجبات أسر محتاجة",by:"mohamed",createdAt:pmk+"-20T10:00:00Z"},
+      {id:"seedd1",groupId:"g-office",caseId:"seedcase2",type:"sadaqah",category:"مواد غذائية",amount:600,date:pmk+"-20",photo:null,note:"وجبات أسر محتاجة",by:"mohamed",createdAt:pmk+"-20T10:00:00Z"},
       {id:"seedd2",groupId:"g-family",type:"sadaqah",category:"علاج",amount:400,date:pmk+"-21",photo:null,note:"",by:"mother",createdAt:pmk+"-21T10:00:00Z"}
     ],
     audit:[{groupId:"g-office",action:"seed",by:"system",ref:"",at:new Date().toISOString(),detail:"بيانات تجريبية وهمية"}]
   };
 }
-function load(){try{var s=JSON.parse(localStorage.getItem(LS_KEY));if(s&&s.groups)return s;}catch(e){}var s=seed();save(s);return s;}
+function load(){try{var s=JSON.parse(localStorage.getItem(LS_KEY));if(s&&s.groups){if(!s.cases)s.cases=[];return s;}}catch(e){}var s=seed();save(s);return s;}
 function save(s){try{localStorage.setItem(LS_KEY,JSON.stringify(s));}catch(e){}}
 var state=load();
 var currentGroupId=null;
@@ -461,7 +571,7 @@ function showAuth(show){
   document.getElementById("accountBar").style.display=(!show&&!DEMO_MODE)?"":"none";
   ["fundCard"].forEach(function(id){document.getElementById(id).style.display=show?"none":"";});
   document.querySelector(".tabs").style.display=show?"none":"";
-  ["home","contribute","mine","disburse","admin","report"].forEach(function(t){
+  ["home","contribute","mine","disburse","cases","admin","report"].forEach(function(t){
     if(show)document.getElementById("tab-"+t).style.display="none";});
   if(!show){var active=document.querySelector(".tabs button.active");
     document.getElementById("tab-"+(active?active.dataset.tab:"home")).style.display="";}
@@ -506,6 +616,10 @@ async function loadRemote(){
   ]);
   for(var i=0;i<q.length;i++)if(q[i].error)throw q[i].error;
   var prof={}; q[6].data.forEach(function(x){prof[x.id]=x;});
+  var casesQ=await sb.from("cases").select("*").order("created_at",{ascending:false});
+  var remoteCases=(casesQ.error?[]:casesQ.data).map(function(c){return{id:c.id,groupId:c.group_id,
+    title:c.title,description:c.description||"",category:c.category,
+    amountNeeded:Number(c.amount_needed),createdBy:c.created_by,createdAt:c.created_at};});
   var recUrls=await signedUrls("receipts",q[2].data.map(function(c){return c.receipt_path;}));
   var disUrls=await signedUrls("disbursements",q[3].data.map(function(d){return d.photo_path;}));
   state={
@@ -520,7 +634,8 @@ async function loadRemote(){
       return{id:c.id,groupId:c.group_id,memberId:c.member_id,
         memberName:pr?pr.display_name:(c.member_id===myProfile.id?myProfile.display_name:"عضو"),
         type:c.type,amount:Number(c.amount),date:c.date,receipt:recUrls[c.receipt_path]||null,note:c.note||""};}),
-    disbursements:q[3].data.map(function(d){return{id:d.id,groupId:d.group_id,type:d.type,category:d.category,
+    cases:remoteCases,
+    disbursements:q[3].data.map(function(d){return{id:d.id,groupId:d.group_id,caseId:d.case_id||null,type:d.type,category:d.category,
       amount:Number(d.amount),date:d.date,photo:disUrls[d.photo_path]||null,note:d.note||"",by:d.created_by};}),
     audit:q[5].data.map(function(a){return{groupId:a.group_id,action:a.action,by:a.actor,ref:a.ref_id,at:a.created_at,detail:a.action};})
   };
@@ -563,8 +678,13 @@ async function bootReal(){
     }catch(e){showAuth(true);showMsg(authError(e),false);}
   }
 }
+function caseTitle(caseId){
+  var c=(state.cases||[]).filter(function(x){return x.id===caseId;})[0];
+  return c?c.title:"";
+}
 function disbRow(d){
   return '<div class="row"><div>'+typeBadge(d.type)+' <strong>'+esc(d.category)+'</strong><div class="muted">'+esc(d.date)+(d.note?" — "+esc(d.note):"")+'</div>'
+    +(d.caseId?'<div class="muted">تحويل لحالة: '+esc(caseTitle(d.caseId))+'</div>':"")
     +(d.photo?'<img class="thumb" alt="صورة التحويل" src="'+d.photo+'">':'<div class="muted">من غير صورة تحويل</div>')
     +'</div><div><strong>'+fmt(d.amount)+'</strong> جنيه</div></div>';
 }
@@ -640,6 +760,51 @@ function render(){
         return '<div class="row"><div>'+esc(a.detail)+'<div class="muted">'+esc(String(a.at).slice(0,16).replace("T"," "))+'</div></div></div>';
       }).join("");
   }
+  // Cases page (per fund; admin adds cases + transfers)
+  var caseSum=BK.casesSummary(state,g.id);
+  document.getElementById("casesNeededTotal").textContent=fmt(caseSum.totalNeeded);
+  document.getElementById("casesTransferredTotal").textContent=fmt(caseSum.totalTransferred);
+  document.getElementById("casesRemainingTotal").textContent=fmt(caseSum.totalRemaining);
+  document.getElementById("casesOpenCount").textContent=caseSum.openCount;
+  document.getElementById("addCaseCard").style.display=role==="admin"?"":"none";
+  var fCat=document.getElementById("caseFilterCategory").value;
+  var fStatus=document.getElementById("caseFilterStatus").value;
+  var caseList=BK.visibleCases(state,g.id,v.id).filter(function(c){
+    var t=BK.caseTotals(state,c.id);
+    return (!fCat||c.category===fCat)&&(!fStatus||t.status===fStatus);
+  });
+  document.getElementById("casesList").innerHTML=caseList.map(function(c){
+    var t=BK.caseTotals(state,c.id);
+    var transfers=BK.caseTransfers(state,c.id).slice().sort(function(a,b){return b.date.localeCompare(a.date);});
+    return '<div class="case-card"><div class="row"><div><strong>'+esc(c.title)+'</strong> '
+      +'<span class="badge">'+esc(c.category)+'</span> '
+      +(t.status==="completed"?'<span class="badge done">مكتملة ✓</span>':'<span class="badge zakat">مفتوحة</span>')
+      +(c.description?'<div class="muted">'+esc(c.description)+'</div>':"")+'</div></div>'
+      +'<div class="progress"><div style="width:'+Math.round(t.progress)+'%"></div></div>'
+      +'<div class="row"><span>المطلوب</span><strong>'+fmt(t.amountNeeded)+' جنيه</strong></div>'
+      +'<div class="row"><span>إجمالي المساعدات المحولة</span><strong>'+fmt(t.transferred)+' جنيه</strong></div>'
+      +'<div class="row"><span>الباقي</span><strong>'+fmt(t.remaining)+' جنيه</strong></div>'
+      +(transfers.length?'<div class="muted">التحويلات:</div>'+transfers.map(disbRow).join(""):'<p class="muted">لسه ما اتحولش حاجة للحالة دي.</p>')
+      +(role==="admin"&&t.status==="open"
+        ?'<label>تحويل للحالة من رصيد</label><select id="ctType-'+esc(c.id)+'"><option value="sadaqah">الصدقة العامة</option><option value="zakat">زكاة المال (مصارف الزكاة بس)</option></select>'
+         +'<label>مبلغ التحويل (جنيه) — الباقي '+fmt(t.remaining)+'</label><input id="ctAmount-'+esc(c.id)+'" type="number" min="1" step="any" inputmode="decimal">'
+         +'<label>التاريخ</label><input id="ctDate-'+esc(c.id)+'" type="date" value="'+todayStr()+'">'
+         +'<label>صورة التحويل</label><input id="ctPhoto-'+esc(c.id)+'" type="file" accept="image/*">'
+         +'<label>ملحوظة (اختيارية)</label><textarea id="ctNote-'+esc(c.id)+'" rows="1"></textarea>'
+         +'<button class="caseTransferSubmit" data-case="'+esc(c.id)+'" type="button">تسجيل التحويل للحالة</button>'
+        :"")
+      +'</div>';
+  }).join("")||'<p class="muted">لسه مفيش حالات في الصندوق ده.</p>';
+  document.querySelectorAll(".caseTransferSubmit").forEach(function(b){
+    b.addEventListener("click",function(){submitCaseTransfer(b.dataset.case);});
+  });
+  var dCaseSel=document.getElementById("dCase");
+  if(dCaseSel){var curCase=dCaseSel.value;
+    dCaseSel.innerHTML='<option value="">صرف عام من غير حالة</option>'
+      +BK.groupCases(state,g.id).filter(function(c){return BK.caseTotals(state,c.id).status==="open";})
+        .map(function(c){var t=BK.caseTotals(state,c.id);
+          return '<option value="'+esc(c.id)+'">'+esc(c.title)+' — الباقي '+fmt(t.remaining)+' جنيه</option>';}).join("");
+    dCaseSel.value=curCase;}
   var cats=Object.keys(rep.disbursedByCategory);
   document.getElementById("reportBody").innerHTML=
     '<div class="row"><span>الصندوق</span><strong>'+esc(g.name)+'</strong></div>'
@@ -657,11 +822,69 @@ function readFile(input,cb){
   if(!f){cb(null);return;}
   var r=new FileReader();r.onload=function(){cb(r.result);};r.onerror=function(){cb(null);};r.readAsDataURL(f);
 }
+BK.CASE_CATEGORIES.forEach(function(cat){
+  document.getElementById("caseCategory").innerHTML+= '<option value="'+esc(cat)+'">'+esc(cat)+'</option>';
+  document.getElementById("caseFilterCategory").innerHTML+= '<option value="'+esc(cat)+'">'+esc(cat)+'</option>';
+});
+document.getElementById("caseFilterCategory").addEventListener("change",render);
+document.getElementById("caseFilterStatus").addEventListener("change",render);
+document.getElementById("caseSubmit").addEventListener("click",async function(){
+  var g=group(); if(!g)return;
+  var input={groupId:g.id,by:me().id,title:document.getElementById("caseTitle").value,
+    description:document.getElementById("caseDesc").value,
+    category:document.getElementById("caseCategory").value,
+    amountNeeded:document.getElementById("caseAmountNeeded").value};
+  if(!DEMO_MODE){
+    if(BK.roleInGroup(state,g.id,me().id)!=="admin"){showMsg("إضافة الحالات لمسؤول الصندوق بس",false);return;}
+    if(!String(input.title).trim()||!(Number(input.amountNeeded)>0)){showMsg("عنوان الحالة والمبلغ المطلوب مطلوبين",false);return;}
+    var ins=await sb.from("cases").insert({group_id:g.id,title:String(input.title).trim(),
+      description:input.description,category:input.category,
+      amount_needed:Number(input.amountNeeded),created_by:myProfile.id});
+    if(ins.error){showMsg(authError(ins.error),false);return;}
+    document.getElementById("caseTitle").value="";document.getElementById("caseDesc").value="";document.getElementById("caseAmountNeeded").value="";
+    await refreshRemote("اتضافت الحالة وبقت ظاهرة لأعضاء «"+g.name+"».");return;
+  }
+  var res=BK.addCase(state,input);
+  if(!res.ok){showMsg(res.error,false);return;}
+  save(state);render();
+  document.getElementById("caseTitle").value="";document.getElementById("caseDesc").value="";document.getElementById("caseAmountNeeded").value="";
+  showMsg("اتضافت الحالة وبقت ظاهرة لأعضاء «"+g.name+"».",true);
+});
+function submitCaseTransfer(caseId){
+  var g=group(); if(!g)return;
+  var c=(state.cases||[]).filter(function(x){return x.id===caseId;})[0]; if(!c)return;
+  var type=document.getElementById("ctType-"+caseId).value;
+  var amount=document.getElementById("ctAmount-"+caseId).value;
+  var date=document.getElementById("ctDate-"+caseId).value;
+  var note=document.getElementById("ctNote-"+caseId).value;
+  if(!DEMO_MODE){(async function(){
+    var amt=Number(amount);
+    if(!(amt>0)){showMsg("مبلغ التحويل لازم يكون أكبر من صفر",false);return;}
+    var path=null, f=document.getElementById("ctPhoto-"+caseId).files[0];
+    if(f){path=g.id+"/"+Date.now()+"-"+f.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+      var up=await sb.storage.from("disbursements").upload(path,f);
+      if(up.error){showMsg("رفع صورة التحويل فشل: "+authError(up.error),false);return;}}
+    var ins=await sb.from("disbursements").insert({group_id:g.id,case_id:caseId,
+      type:type,category:c.category,amount:amt,date:date,photo_path:path,note:note,created_by:myProfile.id});
+    if(ins.error){showMsg(/exceeds available/.test(ins.error.message)
+      ?"المبلغ أكبر من رصيد الصندوق المتاح من النوع ده."
+      :(/exceeds case remaining|case.*remaining/.test(ins.error.message)
+        ?"المبلغ أكبر من الباقي للحالة.":authError(ins.error)),false);return;}
+    await refreshRemote("اتسجل التحويل لحالة «"+c.title+"» وبقى ظاهر لأعضاء الصندوق.");
+  })();return;}
+  readFile(document.getElementById("ctPhoto-"+caseId),function(photo){
+    var res=BK.addDisbursement(state,{groupId:g.id,caseId:caseId,type:type,category:c.category,
+      amount:amount,date:date,photo:photo,note:note,by:me().id});
+    if(!res.ok){showMsg(res.error,false);return;}
+    save(state);render();
+    showMsg("اتسجل التحويل لحالة «"+c.title+"» وبقى ظاهر لأعضاء الصندوق.",true);
+  });
+}
 document.querySelectorAll(".tabs button").forEach(function(b){
   b.addEventListener("click",function(){
     document.querySelectorAll(".tabs button").forEach(function(x){x.classList.remove("active");});
     b.classList.add("active");
-    ["home","contribute","mine","disburse","admin","report"].forEach(function(t){
+    ["home","contribute","mine","disburse","cases","admin","report"].forEach(function(t){
       document.getElementById("tab-"+t).style.display=t===b.dataset.tab?"":"none";});
   });
 });
@@ -755,22 +978,26 @@ document.getElementById("dSubmit").addEventListener("click",function(){
   if(!DEMO_MODE){(async function(){
     var amount=Number(document.getElementById("dAmount").value);
     var cat=document.getElementById("dCategory").value.trim();
+    var caseId=document.getElementById("dCase").value||null;
+    var linked=caseId?(state.cases||[]).filter(function(x){return x.id===caseId;})[0]:null;
+    if(linked&&!cat)cat=linked.category;
     if(!(amount>0)||!cat){showMsg("المبلغ وباب الخير مطلوبين",false);return;}
     var path=null, f=document.getElementById("dPhoto").files[0];
     if(f){path=g.id+"/"+Date.now()+"-"+f.name.replace(/[^a-zA-Z0-9._-]/g,"_");
       var up=await sb.storage.from("disbursements").upload(path,f);
       if(up.error){showMsg("رفع صورة التحويل فشل: "+authError(up.error),false);return;}}
-    var ins=await sb.from("disbursements").insert({group_id:g.id,
+    var ins=await sb.from("disbursements").insert({group_id:g.id,case_id:caseId,
       type:document.getElementById("dType").value,category:cat,amount:amount,
       date:document.getElementById("dDate").value,photo_path:path,
       note:document.getElementById("dNote").value,created_by:myProfile.id});
     if(ins.error){showMsg(/exceeds available/.test(ins.error.message)
-      ?"المبلغ أكبر من رصيد الصندوق المتاح من النوع ده.":authError(ins.error),false);return;}
+      ?"المبلغ أكبر من رصيد الصندوق المتاح من النوع ده."
+      :(/exceeds case remaining/.test(ins.error.message)?"المبلغ أكبر من الباقي للحالة.":authError(ins.error)),false);return;}
     document.getElementById("dAmount").value="";document.getElementById("dCategory").value="";document.getElementById("dNote").value="";
     await refreshRemote("اتسجل الصرف في «"+g.name+"» وبقى ظاهر لأعضاء الصندوق.");
   })();return;}
   readFile(document.getElementById("dPhoto"),function(photo){
-    var res=BK.addDisbursement(state,{groupId:g.id,type:document.getElementById("dType").value,
+    var res=BK.addDisbursement(state,{groupId:g.id,caseId:document.getElementById("dCase").value||null,type:document.getElementById("dType").value,
       category:document.getElementById("dCategory").value,
       amount:document.getElementById("dAmount").value,
       date:document.getElementById("dDate").value,photo:photo,
@@ -824,7 +1051,7 @@ document.getElementById("signInBtn").addEventListener("click",async function(){
 document.getElementById("signOutBtn").addEventListener("click",async function(){
   await sb.auth.signOut();sessionUser=null;myProfile=null;state=freshEmpty();showAuth(true);
 });
-function freshEmpty(){return{groups:[],members:[],invites:[],contributions:[],disbursements:[],audit:[]};}
+function freshEmpty(){return{groups:[],members:[],invites:[],contributions:[],cases:[],disbursements:[],audit:[]};}
 if(DEMO_MODE){document.getElementById("demoBar").style.display="";
  document.getElementById("authCard").style.display="none";
  document.getElementById("fundCard").style.display="";
